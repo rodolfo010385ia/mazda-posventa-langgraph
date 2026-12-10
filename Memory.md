@@ -11,7 +11,7 @@
 | Feature | Rama Asignada | Estado | Última Evidencia `pytest` / Notas de Contexto |
 | :--- | :--- | :---: | :--- |
 | **`FEAT-00`..`FEAT-INT`** | *(Ola v1–v2 cerrada en `e45fe70`)* | `[✓]` | `383 passed` (`macOS x86_64` y Docker `linux/amd64`), 9/9 casos E2E, eval 40 casos, higiene `[]` y trazas vivas `c3a197d9` en LangSmith. |
-| **`FEAT-07`** | `feature/feat-07-panel-contracts` | `[ ]` | Contratos v3 (`control/contracts.py`), `settings.py` (Yahoo SMTP `465`/`587`, Telegram, Panel, *allowlists*), `.env.example` y `pytest.ini` (`live_e2e`). |
+| **`FEAT-07`** | `feature/feat-07-panel-contracts` | `[x]` | 2026-12-10, base `9011440`. Contratos v3, configuración SMTP/Telegram y selección `live_e2e`. `.venv/bin/python -m pytest -q` en DEV offline: `486 passed`, cero advertencias, higiene `[]`. Capturas locales preservadas. Siguiente: FEAT-08/09/10. E2E real pendiente de FEAT-INT-2, TEST sin uso. |
 | **`FEAT-08`** | `feature/feat-08-guardrail-lab` | `[ ]` | Política de 5 candados (`policy.py`), `GuardrailConfig` granular + `hitl_preview`/`reviewer_note` en `tool_guard.py` y `src/agent/sandbox/`. |
 | **`FEAT-09`** | `feature/feat-09-dual-notification` | `[ ]` | `telegram_client.py` y `notifications.py` (3 plantillas informativas, `preview_sha256`, Yahoo SMTP `465`/`587` + Telegram idempotentes y recibos `[EMAIL_REDACTED]`). |
 | **`FEAT-10`** | `feature/feat-10-control-panel` | `[ ]` | `src/panel/` (`FastAPI + Jinja2 + HTMX + SSE`, `GraphRuntime`, `AutopilotScheduler`, `ThreadInspector`, `GuardrailComparator`, CSRF/CSP). |

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
-from pydantic import Field, SecretStr, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import BeforeValidator, Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+from src.agent.control.contracts import DeliveryMode
 
 _ALLOWED_DEV_HOSTS = frozenset(
     {
@@ -19,6 +22,41 @@ _ALLOWED_DEV_HOSTS = frozenset(
     }
 )
 _BLOCKED_DEV_PORTS = frozenset({56321, 56322, 56323, 5679})
+_LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
+_REDACTED = "[REDACTED]"
+
+
+def _parse_allowlist(value: object) -> object:
+    """Admite listas JSON o valores separados por comas en el entorno."""
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    if text.startswith("[") and text != _REDACTED:
+        return json.loads(text)
+    return tuple(item.strip() for item in text.split(",") if item.strip())
+
+
+_Allowlist = Annotated[tuple[str, ...], NoDecode, BeforeValidator(_parse_allowlist)]
+
+
+def _is_allowed_telegram_url(url: str) -> bool:
+    if any(char.isspace() or ord(char) < 32 or char == "\\" for char in url):
+        return False
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError:
+        return False
+    if parsed.scheme not in {"http", "https"} or parsed.username is not None or "?" in url or "#" in url:
+        return False
+    if parsed.hostname in _LOCAL_HOSTS:
+        return port != 0
+    return (
+        parsed.scheme == "https"
+        and parsed.netloc.lower() == "api.telegram.org"
+        and parsed.path in {"", "/"}
+        and not parsed.params
+    )
 
 
 class AgentSettings(BaseSettings):
@@ -29,6 +67,7 @@ class AgentSettings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        hide_input_in_errors=True,
     )
 
     env_name: Literal["dev", "test"] = Field(default="dev", description="Ambiente activo.")
@@ -67,11 +106,35 @@ class AgentSettings(BaseSettings):
     smtp_from: str = Field(default="agente-operativo@prototipo-mazda.invalid")
     alert_recipient_email: str = Field(default="asesor.sintetico@prototipo-mazda.invalid")
     smtp_use_tls: bool = Field(default=False)
+    smtp_use_ssl: bool = Field(default=False)
+    smtp_timeout_seconds: float = Field(default=15.0, gt=0.5, le=60.0)
     slack_alert_webhook_url: SecretStr | None = Field(default=None)
+
+    # Panel local, laboratorio y Piloto Automático
+    panel_host: str = Field(default="127.0.0.1")
+    panel_port: int = Field(default=8765, ge=1, le=65535)
+    panel_access_token: SecretStr | None = Field(default=None)
+    panel_max_workers: int = Field(default=2, ge=1)
+    panel_cases_dataset: Path = Field(default=Path("tests/suite/datasets/cases_9_matrix.json"))
+    panel_guardrail_lab_enabled: bool = Field(default=False)
+    panel_autopilot_interval_seconds: int = Field(default=300, ge=60, le=3600)
+    panel_autopilot_max_cases_per_sweep: int = Field(default=3, ge=1, le=10)
+    panel_autopilot_sim_auto_approve: bool = Field(default=False)
+
+    # Entrega supervisada a destinos sintéticos o de prueba autorizados
+    notify_delivery_mode: DeliveryMode = Field(default="sandbox")
+    notify_test_email_to: str | None = Field(default=None, repr=False)
+    notify_test_email_allowlist: _Allowlist = Field(default=(), repr=False)
+    telegram_api_base_url: str = Field(default="https://api.telegram.org")
+    telegram_bot_token: SecretStr | None = Field(default=None)
+    telegram_chat_id: SecretStr | None = Field(default=None)
+    telegram_allowed_chat_ids: _Allowlist = Field(default=(), repr=False)
 
     # Persistencia SQLite (configurable a /tmp/*.db en contenedores Cloud Run sin estado)
     agent_checkpoints_db: str = Field(default="data/checkpoints.db")
     agent_store_db: str = Field(default="data/long_term_store.db")
+    agent_sandbox_checkpoints_db: str = Field(default="data/sandbox/checkpoints.db")
+    agent_sandbox_store_db: str = Field(default="data/sandbox/long_term_store.db")
     agent_recursion_limit: int = Field(default=8, ge=3, le=15)
 
     # Umbral de escalamiento y política de pruebas de guardrails
@@ -100,9 +163,39 @@ class AgentSettings(BaseSettings):
                     )
         return self
 
+    @model_validator(mode="after")
+    def validate_notification_isolation(self) -> AgentSettings:
+        """Restringe las opciones de laboratorio y los destinos de entrega de prueba."""
+        if self.smtp_use_ssl and self.smtp_use_tls:
+            raise ValueError("Aislamiento DEV: SMTP_USE_SSL y SMTP_USE_TLS son mutuamente excluyentes.")
+        if self.env_name != "dev" and (
+            self.notify_delivery_mode == "live_test"
+            or self.panel_guardrail_lab_enabled
+            or self.panel_autopilot_sim_auto_approve
+        ):
+            raise ValueError("Aislamiento DEV: live_test, el laboratorio y la auto-aprobación requieren ENV_NAME=dev.")
+        if self.panel_host not in _LOCAL_HOSTS | {"0.0.0.0"}:
+            raise ValueError("Aislamiento DEV: PANEL_HOST debe ser 127.0.0.1, localhost o 0.0.0.0.")
+        if not _is_allowed_telegram_url(self.telegram_api_base_url):
+            raise ValueError("Aislamiento DEV: TELEGRAM_API_BASE_URL debe usar https://api.telegram.org o un host local.")
+        if self.notify_delivery_mode == "live_test":
+            chat_id = self.telegram_chat_id.get_secret_value() if self.telegram_chat_id is not None else None
+            for label, destination, allowlist in (
+                ("NOTIFY_TEST_EMAIL_TO", self.notify_test_email_to, self.notify_test_email_allowlist),
+                ("TELEGRAM_CHAT_ID", chat_id, self.telegram_allowed_chat_ids),
+            ):
+                if destination not in (None, "") and (destination == _REDACTED or destination not in allowlist):
+                    raise ValueError(f"Aislamiento DEV: {label} debe pertenecer a su lista de destinos autorizados.")
+        return self
+
     def ensure_sqlite_dirs(self) -> None:
         """Crea los directorios padre para las bases SQLite locales si no existen."""
-        for raw_path in (self.agent_checkpoints_db, self.agent_store_db):
+        for raw_path in (
+            self.agent_checkpoints_db,
+            self.agent_store_db,
+            self.agent_sandbox_checkpoints_db,
+            self.agent_sandbox_store_db,
+        ):
             if raw_path != ":memory:":
                 Path(raw_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
 
