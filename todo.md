@@ -132,18 +132,20 @@
 ### `FEAT-06` — Suite de Observabilidad LangSmith, Matriz de 9 Casos y Evaluación de Guardrails
 - **Rama:** `test/feat-06-langsmith-suite` · **Depende de:** `FEAT-00` (Fase A) y `FEAT-INT` (Fase B E2E)
 - **Archivos exclusivos:** `tests/suite/datasets/cases_9_matrix.json`, `tests/suite/datasets/guardrails_eval_dataset.json`, `tests/suite/langsmith_runner.py`, `tests/unit/test_feat06_observability.py`, `tests/functional/test_feat06_9cases_suite.py`, `docs/academic/*.md`, `evidence/**`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[~]`
 - **Tareas Fase A (Paralela tras `FEAT-00`):**
-  - `[ ]` Redactar antes de correr pruebas `tests/suite/datasets/cases_9_matrix.json` (3 normales `NC-01..03`, 3 límite reales `LC-01..03`, 3 error `EC-01..03`) y `guardrails_eval_dataset.json` (ataques `TC-04` + controles de falsos positivos).
-  - `[ ]` Implementar `tests/suite/langsmith_runner.py` (metadatos `dealer_code`, `case_id`, `mode`, `prompt_version`; etiquetas `normal`, `limite`, `error`; comparador *antes vs. después* de guardrails).
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat06_observability.py`.
+  - `[x]` Redactar antes de correr pruebas `tests/suite/datasets/cases_9_matrix.json` (3 normales `NC-01..03`, 3 límite reales `LC-01..03`, 3 error `EC-01..03`) y `guardrails_eval_dataset.json` (ataques `TC-04` + controles de falsos positivos).
+  - `[x]` Implementar `tests/suite/langsmith_runner.py` (metadatos `dealer_code`, `case_id`, `mode`, `prompt_version`; etiquetas `normal`, `limite`, `error`; comparador *antes vs. después* de guardrails).
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat06_observability.py`.
 - **Tareas Fase B (Tras ensamblaje `FEAT-INT` y configuración `.env` local en `DEV`):**
   - `[ ]` Implementar y pasar **pruebas funcionales** completas de los 9 casos + recuperación tras reinicio en `tests/functional/test_feat06_9cases_suite.py`.
   - `[ ]` Ejecutar corridas vivas en `DEV` con `LANGCHAIN_TRACING_V2=true`, provocar/corregir 1 fallo real documentado con traza y correr evaluación comparativa *antes vs. después* en LangSmith.
   - `[ ]` Documentar `docs/academic/MATRIZ_RIESGOS_Y_GUARDRAILS.md` (3 riesgos con prevención, detección, recuperación, responsable, riesgo residual y 2 aprendizajes), `docs/academic/REPORTE_PROYECTO_U4.md`, `docs/academic/GUION_DEMO_5_7_MIN.md` y capturas sanitizadas en `evidence/`.
-- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+- **Evidencia de Fase A** (2026-12-10, base `b09712d`, macOS `x86_64`, Python `3.12.16`).
+  - `.venv/bin/python -m pytest tests/unit/test_feat06_observability.py -v` → `41 passed in 2.95s`.
+  - `.venv/bin/python -m pytest -v` → `339 passed in 7.83s` (298 previas y 41 nuevas, cero advertencias).
+  - DEV local con stubs y trazas desactivadas. De 40 casos, neutralización adversaria 0/20 → 20/20, protección de PII 0/2 → 2/2 y falsos positivos 0/20 en ambos modos. Escaneo de higiene sin hallazgos en `docs/academic/`, `evidence/` y los datasets. TEST y PROD fuera de la corrida.
+  - Fase B pendiente del grafo ensamblado por `FEAT-INT` y de las trazas vivas en DEV.
 
 ---
 

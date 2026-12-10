@@ -23,7 +23,7 @@
 | **`FEAT-03`** | `feature/feat-03-connectors` | `[x]` | `fastapi_client.py` idempotente y MCP con timeout/redacción (`160 passed in 5.97s`, solo mocks). `FEAT-INT`: `registrar_accion_operativa_api` requiere allowlist **y** HITL en `tool_guard.py`. |
 | **`FEAT-04`** | `feature/feat-04-guardrails` | `[x]` | 2026-12-10 · Base `45424d0`. TC-04, PII, seis herramientas, cuatro motivos HITL y guardrail de salida. DEV local simulado: `100 passed in 1.04s` del feature, `260 passed in 6.64s` en suite completa. Próximo: conexión al grafo por `FEAT-INT`. |
 | **`FEAT-05`** | `feature/feat-05-prompts-llm` | `[x]` | `PROMPT_VERSION = "2.0.0"`, `hitl_trigger_reasons`, PII mask, 6 herramientas desambiguadas y `describe_active_model` sin secretos (`38 passed` del feature; `298 passed in 7.54s` en suite completa, offline). |
-| **`FEAT-06`** | `test/feat-06-langsmith-suite` | `[ ]` | Pendiente Fase A (datasets 9 casos + arnés) y Fase B (trazas LangSmith + antes/después + reporte). |
+| **`FEAT-06`** | `test/feat-06-langsmith-suite` | `[~]` | 2026-12-10 · Base `b09712d`. Fase A verificada en DEV local sin red (`41 passed` del feature, `339 passed` en total, cero advertencias). Matriz de 9 casos y evaluación de 40 casos (100 % de neutralización y protección PII, 0 % de falsos positivos con controles activos). Fase B y trazas vivas pendientes de `FEAT-INT`. |
 | **`FEAT-INT`** | `feature/feat-int-orchestrator` | `[ ]` | Grafo v1 en `main`; espera `[x]` de `FEAT-00`..`FEAT-05` para ensamblar E2E y compose `54332`. |
 
 ## 3. Siguiente paso concreto
