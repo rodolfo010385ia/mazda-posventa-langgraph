@@ -1,0 +1,28 @@
+# Imagen base (linux/amd64) alineada con mazda-posventa-agent para ejecución reproducible del agente.
+# Nota: incluye Node.js para poder ejecutar servidores MCP vía npx cuando corra dentro del contenedor.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl nodejs npm \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY main.py ./
+COPY src/ ./src/
+
+RUN mkdir -p /app/data \
+    && adduser --disabled-password --gecos "" appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
+
+# Modo por defecto en pausa segura; en ejecución interactiva usar:
+#   docker compose -f infra/docker-compose.dev.yml run --rm agent-dev python main.py --mode tick
+CMD ["python", "main.py", "--help"]

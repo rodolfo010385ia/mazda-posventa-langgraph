@@ -1,0 +1,37 @@
+# Decisiones técnicas (`mazda-posventa-langgraph`)
+
+## Confirmadas
+
+1. **Repositorio y workspace independientes respecto a `mazda-posventa-agent` (2026-12-09):**
+   - **Opción elegida:** Crear `mazda-posventa-langgraph` como repositorio Git independiente y abrirlo en un workspace separado de Google Antigravity.
+   - **Alternativa descartada:** Integrar LangGraph dentro de `mazda-posventa-agent` (monorepo).
+   - **Razón:** Evita conflictos de dependencias en `requirements.txt` respecto al contenedor FastAPI de Cloud Run, impide colisión entre reglas de Unidad 3 (`n8n` + `DEV -> TEST` actual) y las de Unidad 4 (`src/agent/` separado de `docs/academic/`), protege el estado estable de `main`/`TEST`, y entrega un repositorio Python reproducible desde cero.
+   - **Costo e impacto:** Posible desfase de reglas de dominio entre ambos repos; se mitiga leyendo catálogos/datos vivos vía MCP/FastAPI y centralizando solicitudes de esquema en `docs/DB_CHANGE_REQUESTS.md`.
+
+2. **Enfoque del agente: Agente Ambiental de Supervisión Operativa y Escalamiento Posventa (2026-12-09):**
+   - **Opción elegida:** Construir el complemento ambiental con ciclos (`tick`) y consultas bajo demanda que vigila la salud operativa del taller (`SYN-064`), correlaciona anomalías/saturación y escala alertas con `interrupt()` humano.
+   - **Alternativa descartada:** Reimplementar desde cero el chatbot transaccional de reservas que ya resuelven `n8n` + Web/Telegram.
+   - **Razón:** Evita duplicar `n8n`, evoluciona la llamada *stateless* previa de `api/monitoring_agent.py` hacia un agente con estado persistente en LangGraph, justifica de manera natural la memoria de corto y largo plazo y el bucle ambiental (`tick`), y reduce la fricción de pruebas y demostración en vivo.
+   - **Costo e impacto:** Requiere coordinar con `mazda-posventa-agent` la lectura segura de indicadores y disponibilidad.
+
+3. **Gobernanza de base de datos y frontera de solo lectura vía MCP (2026-12-09):**
+   - **Opción elegida:** `mazda-posventa-agent` conserva la propiedad exclusiva del esquema DDL (`supabase/migrations/`). Este agente lee únicamente mediante `@modelcontextprotocol/server-postgres` con un rol `SELECT` restringido y endpoints `GET` de FastAPI, y realiza notificaciones/mutaciones solo por servicios controlados tras `interrupt()`.
+   - **Alternativa descartada:** Permitir scripts SQL o escrituras directas desde el nuevo repositorio o desde el LLM.
+   - **Razón:** Preserva las garantías de seguridad e invariantes P0 (`confirm_appointment_from_slot`, RLS, idempotencia) verificados en `mazda-posventa-agent`.
+   - **Costo e impacto:** Requiere aplicar primero `DCR-001` en `mazda-posventa-agent` (en `DEV`) antes de conectar el MCP al Postgres local de Supabase.
+
+4. **Versión de Python fijada en `3.11` / `3.12` e imagen `python:3.12-slim` (`linux/amd64`) (2026-12-09):**
+   - **Opción elegida:** Exigir Python `3.11` o `3.12` para `.venv` y `python:3.12-slim` en contenedores, alineado con `Dockerfile` de `mazda-posventa-agent`.
+   - **Alternativa descartada:** Usar `Python 3.15.2` instalado globalmente en el host.
+   - **Razón:** `3.15.2` carece de *wheels* estabilizados para parte del ecosistema LangChain/LangGraph/Pydantic en macOS Intel `x86_64`, lo que compromete la reproducibilidad desde `README.md`.
+   - **Costo e impacto:** Requiere instalar `python@3.12` en el equipo local o trabajar dentro del contenedor DEV.
+
+5. **Memoria dual del agente en SQLite local + portabilidad del `README.md` (2026-12-09):**
+   - **Opción elegida:** Persistir `SqliteSaver` (`data/checkpoints.db`) y `BaseStore` (`data/long_term_store.db`) localmente en SQLite (excluidos de Git), y contemplar en `infra/docker-compose.dev.yml` tanto la conexión a `DEV` de `mazda-posventa-agent` como un modo Postgres semilla autocontenido para ejecución limpia desde `README.md`.
+   - **Alternativa descartada:** Guardar checkpoints de LangGraph dentro de Supabase de negocio o depender exclusivamente de toda la pila de Unidad 3 para arrancar el agente.
+   - **Razón:** Mantiene limpias las tablas de negocio de U3, sobrevive reinicios del proceso local y permite que cualquier evaluador reproduzca el agente en una carpeta nueva.
+
+6. **Política `DEV` primero, `TEST` congelado salvo autorización (2026-12-09):**
+   - **Opción elegida:** Mantener el mismo protocolo de ambientes de `mazda-posventa-agent` (`DEV` local obligatorio; `TEST` solo lectura o promoción explícitamente autorizada con respaldo y plan de reversa).
+   - **Alternativa descartada:** Probar directamente el cliente MCP o notificaciones contra `TEST`.
+   - **Razón:** Protege los datos y demostraciones estables de `TEST` (`4396ce6`) ante iteraciones experimentales del agente.

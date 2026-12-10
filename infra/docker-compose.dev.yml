@@ -1,0 +1,30 @@
+# Stack Docker Compose de DESARROLLO (DEV) — macOS Intel (linux/amd64).
+# Este archivo es una plantilla base; se activará al implementar `src/agent/` y `main.py` en Fases 2–3.
+#
+# Modos previstos:
+# 1. Integrado con `mazda-posventa-agent` DEV (requiere Supabase local + FastAPI DEV levantados).
+# 2. Autocontenido (`--profile standalone`) con PostgreSQL semilla sintético para reproducir el README.md.
+
+services:
+  agent-dev:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: mazda-posventa-langgraph-dev
+    env_file:
+      - ../.env
+    volumes:
+      - ../data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  postgres-seed:
+    image: postgres:16-alpine
+    container_name: mazda-posventa-langgraph-pg-seed
+    profiles: ["standalone"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_dev_only
+      POSTGRES_DB: mazda_posventa_seed
+    ports:
+      - "127.0.0.1:54332:5432"
