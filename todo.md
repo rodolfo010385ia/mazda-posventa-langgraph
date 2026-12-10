@@ -63,17 +63,17 @@
 ### `FEAT-02` — Motor Determinístico de Catálogo `S1`–`S12`, Regla 45 min y Salud de Taller
 - **Rama:** `feature/feat-02-catalog-rules` · **Depende de:** `FEAT-00` congelado
 - **Archivos exclusivos:** `src/agent/tools/catalog_rules.py`, `src/agent/tools/health_rules.py`, `tests/unit/test_feat02_catalog_rules.py`, `tests/functional/test_feat02_catalog_rules.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]`
 - **Tareas:**
-  - `[ ]` Implementar `src/agent/tools/catalog_rules.py` con catálogo preventivo tabular `S1`–`S12`, garantía express `<= 45 min`, escalamiento obligatorio por duración `> 120 min`, detección de síntomas en subsistemas críticos (`frenos` / `dirección`), candidato a campaña proactiva (`< 50 %`) y *disclaimer* explícito de no cotización correctiva vinculante.
-  - `[ ]` Exponer `build_catalog_rules_tool()` (`evaluar_reglas_catalogo_mazda`) con docstring nítido y sin solapamiento semántico frente a `evaluar_salud_taller`.
-  - `[ ]` Armonizar `src/agent/tools/health_rules.py` manteniendo compatibilidad hacia atrás con la firma `evaluate_workshop_health` y distinguiendo recomendación de campaña proactiva (`< 50 %`) vs. contingencia crítica (`>= 95 %`, `> 45 min`, `api_reachable=False`).
-  - `[ ]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat02_catalog_rules.py` (`S1`–`S12` completos y fronteras exactas `45/46`, `120/121`, `49.9%/50%`, `94.9%/95%`).
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat02_catalog_rules.py`.
+  - `[x]` Implementar `src/agent/tools/catalog_rules.py` con catálogo preventivo tabular `S1`–`S12`, garantía express `<= 45 min`, escalamiento obligatorio por duración `> 120 min`, detección de síntomas en subsistemas críticos (`frenos` / `dirección`), candidato a campaña proactiva (`< 50 %`) y *disclaimer* explícito de no cotización correctiva vinculante.
+  - `[x]` Exponer `build_catalog_rules_tool()` (`evaluar_reglas_catalogo_mazda`) con docstring nítido y sin solapamiento semántico frente a `evaluar_salud_taller`.
+  - `[x]` Armonizar `src/agent/tools/health_rules.py` manteniendo compatibilidad hacia atrás con la firma `evaluate_workshop_health` y distinguiendo recomendación de campaña proactiva (`< 50 %`) vs. contingencia crítica (`>= 95 %`, `> 45 min`, `api_reachable=False`).
+  - `[x]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat02_catalog_rules.py` (`S1`–`S12` completos y fronteras exactas `45/46`, `120/121`, `49.9%/50%`, `94.9%/95%`).
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat02_catalog_rules.py`.
 - **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - Comando ejecutado: `.venv/bin/python -m pytest -v` (`darwin`, Python `3.12.16`)
+  - Resultado obtenido: `124 passed in 6.00s` (36 de ellas de `FEAT-02`: 31 unitarias y 5 funcionales; sin regresión en `FEAT-00`, `FEAT-01` ni `test_fase2_core.py`).
 
 ---
 
