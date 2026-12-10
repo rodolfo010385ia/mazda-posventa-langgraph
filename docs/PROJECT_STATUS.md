@@ -143,3 +143,25 @@
 
 **Siguiente paso concreto:**
 1. Ejecutar **`FEAT-01`** (`feature/feat-01-sqlite-memory`) sobre el nuevo `HEAD` de `main`.
+
+---
+
+### 2026-12-10 — Auditoría e integración de `FEAT-01` (Memoria SQLite HITL y Semilla `54332`)
+
+**Objetivo:** Auditar e integrar `FEAT-01` (`feature/feat-01-sqlite-memory`, commit `afc94ad` sobre `372fd03`) en `main` vía PR `#5`.
+
+**Implementado y auditado:**
+- `src/agent/memory/sqlite_memory.py`: `MemoryPersistenceError` con rollback transaccional, `record_hitl_audit_event` (con `mask_pii`), `load_recent_hitl_decisions` y `has_active_duplicate_escalation` paginado por ventana temporal.
+- `infra/seed/01_schema_and_seed_syn064.sql` y `infra/seed/02_mcp_readonly_role.sql`: candado de base `mazda_posventa_seed`, tablas/vistas operativas sin PII con catálogo `S1`–`S12` para `SYN-064` y rol `mcp_readonly` con `default_transaction_read_only = on` y solo `SELECT`.
+- Suites `tests/unit/test_feat01_memory.py` y `tests/functional/test_feat01_memory.py` (reinicio real de proceso en disco WAL + concurrencia multi-hilo).
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `.venv/bin/python -m pytest -v` -> `88 passed in 5.58s` (0 advertencias).
+- Escaneo de vocabulario académico en `src/` e `infra/seed/` -> `0` coincidencias.
+
+**No ejecutado / Estado de `DEV` y `TEST`:**
+- Semillas SQL validadas estáticamente; su montaje y consulta viva en `postgres-seed:54332` se ejecutará en `FEAT-INT`.
+- `TEST` (`56322`, `5679`, Google Cloud): intacto.
+
+**Siguiente paso concreto:**
+1. Ejecutar **`FEAT-02`** (`feature/feat-02-catalog-rules`) sobre `main` actualizado.
