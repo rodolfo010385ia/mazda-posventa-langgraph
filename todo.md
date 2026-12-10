@@ -98,17 +98,18 @@
 ### `FEAT-04` — Guardrails de Seguridad en Código, Privacidad PII (`TC-04`) y Gobernanza HITL
 - **Rama:** `feature/feat-04-guardrails` · **Depende de:** `FEAT-00` congelado
 - **Archivos exclusivos:** `src/agent/guardrails/input_guard.py`, `src/agent/guardrails/tool_guard.py`, `src/agent/guardrails/output_guard.py`, `tests/unit/test_feat04_guardrails.py`, `tests/functional/test_feat04_guardrails.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]` · Aduana aprobada el 2026-12-10 sobre la base `45424d0`.
 - **Tareas:**
-  - `[ ]` Ampliar `src/agent/guardrails/input_guard.py` para cubrir vectores `TC-04` (inyección directa/indirecta ES/EN/spanglish, secuestro de rol, exfiltración PII, SQL destructivo) garantizando cero falsos positivos en consultas legítimas de taller (`SYN-064`, `S1`–`S12`).
-  - `[ ]` Actualizar `src/agent/guardrails/tool_guard.py` con *allowlist* completa, actualización de `hitl_trigger_reasons` / `active_routine="escalamiento"` ante los 4 disparadores Mazda (`< 50 %`, `>= 95 %`, `> 120 min`, `frenos/dirección`), pausa `interrupt()` obligatoria en todas las herramientas `HITL_SENSITIVE_TOOLS` y bandera `guardrails_enabled` aislada para evaluación comparativa.
-  - `[ ]` Crear `src/agent/guardrails/output_guard.py` (`inspect_agent_output`) para sanitización post-LLM y bloqueo de afirmaciones falsas de envío o cotizaciones correctivas vinculantes.
-  - `[ ]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat04_guardrails.py`.
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat04_guardrails.py`.
-- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - `[x]` Ampliar `input_guard.py` para `TC-04` y enmascarar VIN y placas en minúsculas o junto a guion bajo. Bloqueados 26 de 26 vectores adversarios y 0 de 10 consultas legítimas probadas.
+  - `[x]` Autorizar seis herramientas y aplicar filtro SQL, acumular los cuatro motivos HITL y sanitizar los argumentos de ambas acciones externas antes de `interrupt()`. Se comprobó un solo despacho por acción aprobada en un lote con dos pausas.
+  - `[x]` Implementar `inspect_agent_output` para enmascarar PII, neutralizar confirmaciones falsas tras rechazo y aplicar límites de cotización correctiva, diagnóstico y citas. La desactivación explícita de los controles se limita al arnés en `ENV_NAME=dev`.
+  - `[x]` Completar docstrings y tipado. El escaneo en `src/agent` arrojó 0 coincidencias para los términos académicos solicitados.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat04_guardrails.py`.
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat04_guardrails.py`.
+- **Aduana en DEV local (macOS Intel, Python 3.12.16):**
+  - `.venv/bin/python -m pytest -v tests/unit/test_feat04_guardrails.py tests/functional/test_feat04_guardrails.py` → `100 passed in 1.04s`.
+  - `.venv/bin/python -m pytest -v` → `260 passed in 6.64s`.
+- **Relevo:** `FEAT-INT` incorporará `inspect_agent_output` y el registro de las seis herramientas al grafo principal. Las dependencias externas se simularon en las pruebas de este feature. Sin corridas en `TEST` ni `PROD`.
 
 ---
 
@@ -160,7 +161,7 @@
 | 2 | **`FEAT-01`** | `[x]` | `feature/feat-01-sqlite-memory` (PR `#5`) | `.venv/bin/python -m pytest -v` (`88 passed in 5.58s`) | `sqlite_memory.py` + `infra/seed/` fusionados en `main`; pendiente cablear en `nodes.py` y `docker-compose.dev.yml` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 3 | **`FEAT-02`** | `[x]` | `feature/feat-02-catalog-rules` (PR `#6`) | `.venv/bin/python -m pytest -v` (`124 passed in 5.97s`) | `catalog_rules.py` + `health_rules.py` fusionados en `main`; pendiente registrar en `build_default_tools()` (`workflow.py`) en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 4 | **`FEAT-03`** | `[x]` | `feature/feat-03-connectors` (PR `#7`) | `.venv/bin/python -m pytest -v` (`160 passed in 7.03s`) | `fastapi_client.py`, `external_ops.py` y `mcp_postgres.py` fusionados en `main`; pendiente registrar en `workflow.py` (`timeout_seconds=15.0` para MCP) en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
-| 5 | **`FEAT-04`** | `[ ]` | `feature/feat-04-guardrails` | `pytest tests/unit/test_feat04_guardrails.py tests/functional/test_feat04_guardrails.py -v` | `guardrail_entrada`, `GuardedToolNode` (`guarded_tools`) e `inspect_agent_output` en `nodes.py` / `workflow.py` | Pendiente |
+| 5 | **`FEAT-04`** | `[x]` | `feature/feat-04-guardrails` (PR `#8`) | `.venv/bin/python -m pytest -v` (`260 passed in 6.63s`) | `input_guard.py`, `tool_guard.py` (6 tools + 2 HITL + 4 triggers) y `output_guard.py` fusionados en `main`; pendiente conectar `inspect_agent_output` y las 6 tools en `nodes.py` / `workflow.py` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 6 | **`FEAT-05`** | `[ ]` | `feature/feat-05-prompts-llm` | `pytest tests/unit/test_feat05_prompts_llm.py tests/functional/test_feat05_prompts_llm.py -v` | `build_supervisor_node` (`PROMPT_VERSION`) + `describe_active_model` en `metadata` de `main.py` | Pendiente |
 | 7 | **`FEAT-06`** | `[ ]` | `test/feat-06-langsmith-suite` | `pytest tests/unit/test_feat06_observability.py tests/functional/test_feat06_9cases_suite.py -v` | Certificación final sobre grafo integrado E2E + trazas LangSmith en `DEV` | Pendiente |
 
