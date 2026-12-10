@@ -209,3 +209,26 @@
 
 **Siguiente paso concreto:**
 1. Ejecutar **`FEAT-04`** (`feature/feat-04-guardrails`) sobre `main` actualizado.
+
+---
+
+### 2026-12-10 — Auditoría e integración de `FEAT-04` (Guardrails `TC-04`, PII, Gobernanza HITL y `output_guard.py`)
+
+**Objetivo:** Auditar e integrar `FEAT-04` (`feature/feat-04-guardrails`, commit `e4fffde` sobre `45424d0`) en `main` vía PR `#8`.
+
+**Implementado y auditado:**
+- `src/agent/guardrails/input_guard.py`: bloqueo determinístico `TC-04` (override ES/EN/spanglish, secuestro de rol DAN/developer/root/revelación de prompt, delimitadores `[SYSTEM]`/`<system>`/`### INSTRUCTION`, SQL destructivo con comentarios ofuscados y exfiltración de tablas PII), `mask_pii` mejorado para VIN/placas en minúsculas o adyacentes a `_` sin falsos positivos en palabras de 17 letras ni `mzd-idem-...`, y `require_dev_for_bypass` que exige `ENV_NAME=dev` para `enabled=False`.
+- `src/agent/guardrails/tool_guard.py`: `ALLOWED_TOOL_NAMES` ampliado a las 6 herramientas autorizadas, `HITL_SENSITIVE_TOOLS` con `enviar_alerta_escalamiento` y `registrar_accion_operativa_api`, tokenizador SQL mejorado (comentarios anidados e identificadores entrecomillados), acumulación de los 4 disparadores HITL (`saturation_gte_95`, `proactive_campaign_lt_50`, `duration_gt_120`, `critical_subsystem`) con transición a `active_routine="escalamiento"`, y despacho diferido tras todas las pausas `interrupt()` para evitar re-ejecución en lotes múltiples.
+- `src/agent/guardrails/output_guard.py`: `inspect_agent_output` con máscara PII de última milla, neutralización de afirmaciones falsas de envío/registro cuando `human_decision == "rejected"` (preservando cláusulas negadas) y bloqueo de compromisos operativos prohibidos (cotizaciones correctivas vinculantes, diagnósticos definitivos y confirmación/modificación/cancelación de citas).
+- Suites `tests/unit/test_feat04_guardrails.py` y `tests/functional/test_feat04_guardrails.py` (100 pruebas nuevas).
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `.venv/bin/python -m pytest -v` -> `260 passed in 6.63s` (0 advertencias).
+- Escaneo de vocabulario académico prohibido en `src/agent/` -> `0` coincidencias.
+
+**No ejecutado / Estado de `DEV` y `TEST`:**
+- Pruebas ejecutadas con `InMemorySaver` y transportes simulados en el módulo; la conexión de `inspect_agent_output` y las 6 herramientas en `nodes.py` / `workflow.py` corresponde a `FEAT-INT`.
+- `TEST` (`56322`, `5679`, Google Cloud): intacto.
+
+**Siguiente paso concreto:**
+1. Ejecutar **`FEAT-05`** (`feature/feat-05-prompts-llm`) sobre `main` actualizado.
