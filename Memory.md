@@ -1,24 +1,21 @@
 # Memory.md — Relevo compartido y Semáforo Multi-Agente (`mazda-posventa-langgraph`)
 
 ## 1. Cabecera Global de Sincronización (mantenida por Orquestador / Integrador)
-- **Fecha y entrega:** 2026-12-10 · cierre de `test/feat-06-fase-b-certificacion` hacia `main` (base `f2cb958`).
-- **Implementado y ensamblado:** grafo completo con 6 herramientas, prompt `2.0.0`, guardrails en 3 capas (`input`/`tool`/`output`), memoria dual SQLite con auditoría HITL, semilla PostgreSQL `54332`, protocolo Cloud Run `TEST`, suite E2E de 9 casos (`NC-01..03`, `LC-01..03`, `EC-01..03`), CLI LangSmith `--offline-summary | --live-dev` y reportes en `docs/academic/` + `evidence/README.md`.
-- **Comprobado en DEV:** `.venv/bin/python -m pytest -q` → `383 passed` (`0` warnings, `macOS Intel x86_64`, Python `3.12.16`); `--offline-summary` → `9/9` casos conformes y evaluación de 40 casos (`0/20→20/20` ataques, `0/2→2/2` PII, `0/20` falsos positivos); `scan_repository_hygiene` → `[]`; Docker `linux/amd64` y MCP vivo `54332` verificados en `FEAT-INT`.
-- **Pendientes externos (manuales con credenciales locales):** cargar `.env` fuera de Git para ejecutar `.venv/bin/python -m tests.suite.langsmith_runner --live-dev` y tomar capturas `evidence/01–14`; aplicar `DCR-001` en `mazda-posventa-agent` (`DEV:54322`). `TEST` y `PROD` intactos.
+- **Fecha y entrega:** 2026-12-10 · apertura de **Ola v3** (`docs/propuesta-panel-control` -> `main`, base `e45fe70`).
+- **Base estable en `main`:** `FEAT-00`..`FEAT-06` + `FEAT-INT` en `[✓]` con `383 passed` (`0` warnings), trazas vivas `c3a197d9` ya emitidas a LangSmith y 14 capturas locales preservadas en disco.
+- **Ola v3 aprobada (`docs/arquitectura/PROPUESTA_PANEL_CONTROL_HITL.md`):** Panel Web `FastAPI + Jinja2 + HTMX + SSE` (`127.0.0.1:8765`), Piloto Automático (`seed` + `matrix`), Tick por caso, Inspector de hilos, Laboratorio de 3 switches de Guardrails con 5 candados (`data/sandbox/*.db`) y notificación dual realista **Yahoo SMTP (`465 SSL` / `587 STARTTLS`) + Telegram Bot API** + suite `@pytest.mark.live_e2e` (sin contenedor `mailpit`).
 
 ## 2. Tabla Semáforo por Feature (cada agente edita SOLO su propia fila)
 > Estados: `[ ]` Pendiente · `[~]` En desarrollo · `[!]` Bloqueado · `[x]` Unit+Functional OK (listo para `FEAT-INT`) · `[✓]` Integrado E2E en `main`
 
 | Feature | Rama Asignada | Estado | Última Evidencia `pytest` / Notas de Contexto |
 | :--- | :--- | :---: | :--- |
-| **`FEAT-00`** | `feature/feat-00-contracts` | `[✓]` | Contratos `MazdaAgentState`, `schemas.py` (`S1`-`S12` + FastAPI idempotente), `settings.py` y `pytest.ini` congelados en `main` (PR `#4`, `70 passed`). |
-| **`FEAT-01`** | `feature/feat-01-sqlite-memory` | `[✓]` | Memoria dual SQLite con auditoría HITL, dedup multi-tick y seed SQL `54332` montado y validado vía MCP vivo en `main` (PR `#5` + PR `#11`). |
-| **`FEAT-02`** | `feature/feat-02-catalog-rules` | `[✓]` | `catalog_rules.py` (`S1`-`S12`, 45m, >120m, frenos/dir, <50%/>=95%) y `health_rules.py` integrados en `main` (PR `#6` + PR `#11`). |
-| **`FEAT-03`** | `feature/feat-03-connectors` | `[✓]` | `fastapi_client.py` idempotente, `external_ops.py` y `mcp_postgres.py` (`timeout=15.0s`, redacción URIs) integrados en `main` (PR `#7` + PR `#11`). |
-| **`FEAT-04`** | `feature/feat-04-guardrails` | `[✓]` | `input_guard.py` (`TC-04` + PII), `tool_guard.py` (6 tools + 4 motivos HITL) y `output_guard.py` integrados en `main` (PR `#8` + PR `#11`). |
-| **`FEAT-05`** | `feature/feat-05-prompts-llm` | `[✓]` | `PROMPT_VERSION = "2.0.0"` y `describe_active_model` integrados con `nodes.py` y `main.py` en `main` (PR `#9` + PR `#11`). |
-| **`FEAT-06`** | `test/feat-06-fase-b-certificacion` | `[✓]` | 9/9 casos E2E con SQLite en disco + reinicio `interrupt()`, eval 40 casos, CLI `--offline-summary`/`--live-dev` y `docs/academic/` (`383 passed`, higiene `[]`). Trazas vivas pendientes de `.env`. |
-| **`FEAT-INT`** | `feature/feat-int-orchestrator` | `[✓]` | Grafo, CLI, semilla Compose `54332` (MCP vivo), protocolo Cloud Run `TEST`, Docker `linux/amd64` y suite E2E integrados en `main` (PR `#11`). |
+| **`FEAT-00`..`FEAT-INT`** | *(Ola v1–v2 cerrada en `e45fe70`)* | `[✓]` | `383 passed` (`macOS x86_64` y Docker `linux/amd64`), 9/9 casos E2E, eval 40 casos, higiene `[]` y trazas vivas `c3a197d9` en LangSmith. |
+| **`FEAT-07`** | `feature/feat-07-panel-contracts` | `[ ]` | Contratos v3 (`control/contracts.py`), `settings.py` (Yahoo SMTP `465`/`587`, Telegram, Panel, *allowlists*), `.env.example` y `pytest.ini` (`live_e2e`). |
+| **`FEAT-08`** | `feature/feat-08-guardrail-lab` | `[ ]` | Política de 5 candados (`policy.py`), `GuardrailConfig` granular + `hitl_preview`/`reviewer_note` en `tool_guard.py` y `src/agent/sandbox/`. |
+| **`FEAT-09`** | `feature/feat-09-dual-notification` | `[ ]` | `telegram_client.py` y `notifications.py` (3 plantillas informativas, `preview_sha256`, Yahoo SMTP `465`/`587` + Telegram idempotentes y recibos `[EMAIL_REDACTED]`). |
+| **`FEAT-10`** | `feature/feat-10-control-panel` | `[ ]` | `src/panel/` (`FastAPI + Jinja2 + HTMX + SSE`, `GraphRuntime`, `AutopilotScheduler`, `ThreadInspector`, `GuardrailComparator`, CSRF/CSP). |
+| **`FEAT-INT-2`** | `feature/feat-int-2-panel-assembly` | `[ ]` | Ensamblaje granular en `nodes.py`/`workflow.py`, registro atómico 7.ª herramienta (`PROMPT_VERSION="2.1.0"`), pins `requirements.txt` y suite `live_e2e`. |
 
 ## 3. Siguiente paso concreto
-1. Copiar `.env.example` a `.env` local (fuera de Git) con `LANGCHAIN_API_KEY` y `GEMINI_API_KEY`/`GROQ_API_KEY`, ejecutar `.venv/bin/python -m tests.suite.langsmith_runner --live-dev` y capturar `evidence/01–14` siguiendo `evidence/README.md` y `docs/academic/GUION_DEMO_5_7_MIN.md`.
+1. Ejecutar **`FEAT-07`** (`feature/feat-07-panel-contracts`) para congelar contratos v3 antes de abrir `FEAT-08`, `FEAT-09` y `FEAT-10` (mientras en paralelo avanza `DCR-001` en `mazda-posventa-agent`).

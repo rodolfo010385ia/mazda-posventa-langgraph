@@ -351,3 +351,21 @@ es ejecutar la Fase B en DEV.
 
 **Siguiente paso concreto:**
 1. Copiar `.env.example` a `.env` con credenciales `DEV`, levantar `postgres-seed` (`54332`), ejecutar `.venv/bin/python -m tests.suite.langsmith_runner --live-dev` y capturar las evidencias de `evidence/README.md` siguiendo `docs/academic/GUION_DEMO_5_7_MIN.md`.
+
+
+---
+
+### 2026-12-10 — Aprobación e integración del RFC Ola v3 (Panel Web HITL, Yahoo SMTP + Telegram y Laboratorio de Guardrails)
+
+**Objetivo:** Auditar e integrar el RFC `docs/arquitectura/PROPUESTA_PANEL_CONTROL_HITL.md` (`docs/propuesta-panel-control`, base `e45fe70`) en `main` vía PR `#13`, incorporando las decisiones de realismo E2E con Yahoo SMTP (`465 SSL` / `587 STARTTLS`) + Telegram Bot API + Supabase/FastAPI `DEV` y abriendo la Ola v3 (`FEAT-07`..`FEAT-10` + `FEAT-INT-2`).
+
+**Implementado y documentado (sin tocar código productivo):**
+- `docs/arquitectura/PROPUESTA_PANEL_CONTROL_HITL.md`: RFC completo con §12 resuelta (reapertura controlada, Yahoo SMTP real `465`/`587` sin contenedor `mailpit`, recibos enmascarados `[EMAIL_REDACTED]`, marcador `@pytest.mark.live_e2e` y Piloto Automático con fuentes `seed` + `matrix`).
+- `docs/DECISIONES_TECNICAS.md` (decisión #11), `features.md` (§5 Ola v3), `todo.md` (§6 Backlog Ola v3), `Memory.md` (22 líneas `<= 100`) y `.gitignore` (exclusión de `data/**/*.db*` y `docs/**/*.docx`, preservando las 14 capturas `evidence/*.png` y `docs/Reporte_Proyecto_Unidad_4.docx` locales en disco).
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `scan_repository_hygiene` -> `[]`.
+- `wc -l Memory.md` -> `22` líneas (`<= 100`).
+
+**Siguiente paso concreto:**
+1. Ejecutar **`FEAT-07`** en rama `feature/feat-07-panel-contracts` sobre el nuevo `HEAD` de `main`.

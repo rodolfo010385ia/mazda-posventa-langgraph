@@ -17,15 +17,20 @@ venv/
 .mypy_cache/
 .ruff_cache/
 
-# Persistencia SQLite local del agente (checkpoints y store)
+# Persistencia SQLite local del agente (checkpoints, store y laboratorio sandbox)
 data/*.db
 data/*.db-shm
 data/*.db-wal
 data/*.sqlite
 data/*.sqlite3
+data/**/*.db
+data/**/*.db-shm
+data/**/*.db-wal
 
-# Material de referencia local del curso (preservado en disco, no versionado en Git)
+# Material de referencia y entregables editables locales (preservados en disco, no versionados en Git)
 docs/academic/*.pdf
+docs/*.docx
+docs/academic/*.docx
 
 # Logs, temporales y artefactos locales
 *.log

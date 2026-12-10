@@ -379,3 +379,19 @@ Actuar como **único propietario del ensamblaje del sistema**: recibir los featu
   - `docker build --platform linux/amd64 -t mazda-posventa-langgraph:dev .`
   - `docker run --rm mazda-posventa-langgraph:dev python -m pytest -v`
 - Registrar cada módulo integrado en la tabla **`ORCHESTRATOR / INTEGRATOR QUEUE`** de `todo.md` cambiando su estado de `[x]` a `[✓]`, y actualizar la cabecera global de `Memory.md` y `docs/PROJECT_STATUS.md`.
+
+
+---
+
+## 5. Ola v3 — Panel de Control Web HITL, Notificación Dual (Yahoo SMTP + Telegram) y Laboratorio de Guardrails
+
+> **Especificación normativa completa:** [docs/arquitectura/PROPUESTA_PANEL_CONTROL_HITL.md](docs/arquitectura/PROPUESTA_PANEL_CONTROL_HITL.md) (incluye las decisiones aprobadas en su §12).
+> **Invariante de no-regresión:** Las `383` pruebas existentes en `main` deben permanecer en verde en cada PR de la Ola v3.
+
+| ID | Nombre del Feature | Rama Asignada | Archivos Exclusivos (Propiedad Ola v3) | Dependencias |
+| :--- | :--- | :--- | :--- | :--- |
+| **`FEAT-07`** | Contratos v3 del Panel, Guardrails Granulares, Yahoo SMTP SSL/TLS y Telegram | `feature/feat-07-panel-contracts` | `src/agent/control/__init__.py`, `src/agent/control/contracts.py`, `src/agent/config/settings.py` *(reapertura controlada)*, `.env.example`, `pytest.ini` *(registro marcador `live_e2e`)*, `tests/unit/test_feat07_panel_contracts.py`, `tests/functional/test_feat07_panel_contracts.py` | `main` |
+| **`FEAT-08`** | Laboratorio de Guardrails: Política de 5 Candados, Granularidad y *Sandbox Sinks* | `feature/feat-08-guardrail-lab` | `src/agent/guardrails/policy.py`, `src/agent/guardrails/tool_guard.py` *(`GuardrailConfig`, `hitl_preview`, `reviewer_note`, `preview_sha256`, sin alterar `frozenset`)*, `src/agent/guardrails/input_guard.py` *(`require_dev_for_bypass` endurecido)*, `src/agent/sandbox/{__init__,sinks,scripted}.py`, `tests/unit/test_feat08_guardrail_lab.py`, `tests/functional/test_feat08_guardrail_lab.py` | `FEAT-07` |
+| **`FEAT-09`** | Notificación Dual Supervisada (`Yahoo SMTP 465/587` + `Telegram Bot API`) | `feature/feat-09-dual-notification` | `src/agent/tools/telegram_client.py`, `src/agent/tools/notifications.py`, `tests/unit/test_feat09_notifications.py`, `tests/functional/test_feat09_notifications.py` | `FEAT-07` |
+| **`FEAT-10`** | Panel Web de Supervisión Operativa (`FastAPI + Jinja2 + HTMX + SSE`) | `feature/feat-10-control-panel` | `src/panel/**`, `tests/unit/test_feat10_panel.py`, `tests/functional/test_feat10_panel.py` | `FEAT-07` |
+| **`FEAT-INT-2`** | Ensamblaje Ola v3, Registro Atómico 7.ª Herramienta y Certificación `live_e2e` | `feature/feat-int-2-panel-assembly` | `src/agent/graph/{nodes,workflow}.py`, `src/agent/tools/external_ops.py` *(paridad SSL `465` + redacción recibo)*, registro atómico en `tool_guard.py` / `system_prompts.py` (`2.1.0`) y las 3 aserciones de cardinalidad (§8.4 del RFC), `requirements.txt`, `Dockerfile`, `infra/docker-compose.dev.yml`, `README.md`, `tests/e2e/test_panel_integrated.py`, `tests/e2e/test_live_dev_e2e.py` | `FEAT-08`, `FEAT-09`, `FEAT-10` |

@@ -982,9 +982,12 @@ flowchart TD
 - [ ] El Piloto Automático arranca en pausa, respeta `max_cases_per_sweep`, no reanuda pausas humanas con el perfil por defecto y solo auto-aprueba en simulación.
 - [ ] `pytest` completo en verde (383 previas sin cambios de aserción, más las nuevas) en macOS `x86_64` y en `linux/amd64`. `scan_repository_hygiene` → `[]`.
 
-## 12. Preguntas abiertas para el Arquitecto o el usuario
+## 12. Decisiones aprobadas por el Arquitecto y el Usuario (2026-12-10)
 
-1. ¿Se aprueba **reabrir** `settings.py` (para `FEAT-07`) y `tool_guard.py`/`input_guard.py` (para `FEAT-08`) como "ola v3", o se prefiere que esos cambios entren todos por `FEAT-INT-2`?
-2. Para `live_test` por correo, ¿se usa solo Mailpit local o también un buzón de prueba remoto, con SMTP remoto permitido solo para el destinatario exacto de la *allowlist*?
-3. ¿Se acepta `aiosmtpd` como dependencia **solo de pruebas** para el servidor SMTP falso, o se mantiene `smtplib` parcheado?
-4. ¿El Piloto Automático debe incluir la fuente `matrix` (siempre *sandbox*) o solo la semilla `54332`?
+1. **Reapertura controlada ("Ola v3"):** **Aprobada.** `FEAT-07` queda autorizado para extender `src/agent/config/settings.py`, `.env.example` y `pytest.ini` (marcador `live_e2e`), y `FEAT-08` para extender `src/agent/guardrails/tool_guard.py` y `src/agent/guardrails/input_guard.py` manteniendo compatibilidad 100 % hacia atrás con las `383` pruebas existentes.
+2. **Realismo E2E en `live_test` (Yahoo SMTP real + Telegram real, sin contenedor `mailpit`):**
+   - Se descarta añadir el contenedor `mailpit` en `infra/docker-compose.dev.yml` para priorizar pruebas de integración y E2E realistas reutilizando la cuenta **Yahoo SMTP** ya probada en `mazda-posventa-agent` junto con el **Bot de Telegram** de pruebas.
+   - `AgentSettings` (`FEAT-07`) y el despachador SMTP (`FEAT-09` y `external_ops.py` en `FEAT-INT-2`) deberán soportar tanto **`SMTP_PORT=465` con SSL implícito (`smtplib.SMTP_SSL`, `SMTP_USE_SSL=true`)** como **`SMTP_PORT=587` con `STARTTLS` (`SMTP_USE_TLS=true`)** y `SMTP_TIMEOUT_SECONDS=15.0`.
+   - En `NOTIFY_DELIVERY_MODE=live_test` (`ENV_NAME=dev`), el envío real solo se autoriza hacia destinatarios incluidos en `NOTIFY_TEST_EMAIL_ALLOWLIST` y `TELEGRAM_ALLOWED_CHAT_IDS`. Todo recibo devuelto al `ToolMessage`, persistido en SQLite o trazado en LangSmith deberá enmascarar direcciones reales como `[EMAIL_REDACTED]` y omitir `chat_id`/`token`.
+3. **Pruebas SMTP en CI vs. E2E vivo:** La suite base (`pytest -q`) mantiene `smtplib` parcheado y `httpx.MockTransport` (sin añadir `aiosmtpd` a `requirements.txt`). Adicionalmente, `FEAT-INT-2` incorporará pruebas opt-in marcadas con `@pytest.mark.live_e2e` (excluidas por defecto en `pytest.ini` salvo `-m live_e2e`) para certificar en `DEV` la cadena real completa (Supabase `54322`/`54332` + FastAPI `:8000` + Yahoo SMTP + Telegram + LangSmith).
+4. **Fuentes del Piloto Automático:** **Ambas aprobadas** (`seed` contra PostgreSQL `DEV` `54332`/`54322` para operación realista y `matrix` restringida exclusivamente a perfil `sandbox`).
