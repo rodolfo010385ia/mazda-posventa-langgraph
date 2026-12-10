@@ -280,3 +280,178 @@ def test_scan_hygiene_checks_binary_names_but_skips_binary_content(tmp_path: Pat
     assert scan_repository_hygiene([tmp_path]) == [
         f"{tmp_path / '[REDACTED].png'}: Groq en el nombre"
     ]
+
+
+# --- Fase B: CLI del corredor (sin red ni `.env`) ---------------------------------
+
+_FAKE_LANGSMITH = "lsv2_pt_" + "f" * 32
+_FAKE_GEMINI = "AIzaSy" + "g" * 33
+
+
+def test_cli_requires_exactly_one_mode(capsys: pytest.CaptureFixture[str]) -> None:
+    from tests.suite.langsmith_runner import build_cli_parser
+
+    parser = build_cli_parser()
+    for argv in ([], ["--offline-summary", "--live-dev"]):
+        with pytest.raises(SystemExit) as exc:
+            parser.parse_args(argv)
+        assert exc.value.code == 2
+    assert parser.parse_args(["--live-dev"]).live_dev is True
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize(("environ", "missing"), [
+    ({}, ["LANGCHAIN_TRACING_V2=true", "LANGCHAIN_API_KEY", "GEMINI_API_KEY o GROQ_API_KEY"]),
+    ({"LANGCHAIN_TRACING_V2": "false", "LANGCHAIN_API_KEY": _FAKE_LANGSMITH, "GROQ_API_KEY": "gsk_x"},
+     ["LANGCHAIN_TRACING_V2=true"]),
+    ({"LANGCHAIN_TRACING_V2": "true", "LANGCHAIN_API_KEY": "REEMPLAZAR_CON_LLAVE",
+      "GEMINI_API_KEY": "  "}, ["LANGCHAIN_API_KEY", "GEMINI_API_KEY o GROQ_API_KEY"]),
+    ({"LANGCHAIN_TRACING_V2": "TRUE", "LANGCHAIN_API_KEY": _FAKE_LANGSMITH, "GROQ_API_KEY": "gsk_x"}, []),
+    ({"LANGCHAIN_TRACING_V2": "true", "LANGCHAIN_API_KEY": _FAKE_LANGSMITH, "GEMINI_API_KEY": _FAKE_GEMINI}, []),
+])
+def test_missing_live_requirements_names_only(environ: dict[str, str], missing: list[str]) -> None:
+    from tests.suite.langsmith_runner import missing_live_requirements
+
+    result = missing_live_requirements(environ)
+    assert result == missing
+    assert not any(value in " ".join(result) for value in environ.values() if len(value) > 8)
+
+
+def test_live_dev_reports_missing_variables_without_secrets(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    from tests.suite import langsmith_runner as runner
+
+    for name in ("LANGCHAIN_TRACING_V2", "GEMINI_API_KEY", "GROQ_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ENV_NAME", "dev")
+    monkeypatch.setenv("LANGCHAIN_API_KEY", _FAKE_LANGSMITH)
+    monkeypatch.setattr(runner, "run_live_dev", lambda workdir: pytest.fail("no debe emitir trazas"))
+    assert runner.main(["--live-dev"], env_file=None) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "LANGCHAIN_TRACING_V2=true" in captured.err
+    assert "GEMINI_API_KEY o GROQ_API_KEY" in captured.err
+    assert _FAKE_LANGSMITH not in captured.err
+
+
+def test_live_dev_without_env_name_lists_it_as_missing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    from tests.suite import langsmith_runner as runner
+
+    for name in ("ENV_NAME", "LANGCHAIN_TRACING_V2", "LANGCHAIN_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(runner, "run_live_dev", lambda workdir: pytest.fail("no debe emitir trazas"))
+    assert runner.main(["--live-dev"], env_file=None) == 2
+    assert capsys.readouterr().err.rstrip().endswith(
+        "ENV_NAME=dev, LANGCHAIN_TRACING_V2=true, LANGCHAIN_API_KEY, GEMINI_API_KEY o GROQ_API_KEY"
+    )
+
+
+@pytest.mark.parametrize("env_name", ["test", "prod"])
+def test_live_dev_refuses_non_dev_environment(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], env_name: str,
+) -> None:
+    from tests.suite import langsmith_runner as runner
+
+    monkeypatch.setenv("ENV_NAME", env_name)
+    monkeypatch.setattr(runner, "run_live_dev", lambda workdir: pytest.fail("no debe emitir trazas"))
+    assert runner.main(["--live-dev"], env_file=None) == 3
+    assert "ENV_NAME=dev" in capsys.readouterr().err
+
+
+def test_live_dev_prints_sanitized_report(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    from tests.suite import langsmith_runner as runner
+
+    monkeypatch.setenv("ENV_NAME", "dev")
+    monkeypatch.setenv("LANGCHAIN_TRACING_V2", "true")
+    monkeypatch.setenv("LANGCHAIN_API_KEY", _FAKE_LANGSMITH)
+    monkeypatch.setenv("GEMINI_API_KEY", _FAKE_GEMINI)
+    monkeypatch.setattr(runner, "run_live_dev", lambda workdir: {"cases": [], "workdir_exists": Path(workdir).is_dir()})
+    assert runner.main(["--live-dev"], env_file=None) == 0
+    output = capsys.readouterr().out
+    assert json.loads(output) == {"cases": [], "workdir_exists": True}
+    assert _FAKE_LANGSMITH not in output and _FAKE_GEMINI not in output
+
+
+def test_scripted_case_model_resumes_by_turn_position() -> None:
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
+    from tests.suite.langsmith_runner import ScriptedCaseModel
+
+    plan = [AIMessage(content="", tool_calls=[{"name": "query", "args": {}, "id": "q1"}]),
+            AIMessage(content="cierre")]
+    model = ScriptedCaseModel(plan=plan)
+    turn = [HumanMessage(content="anterior"), AIMessage(content="previa"), HumanMessage(content="nuevo")]
+    assert model.invoke(turn).tool_calls[0]["name"] == "query"
+    resumed = [*turn, plan[0], ToolMessage(tool_call_id="q1", name="query", content="[]")]
+    # Un modelo recién creado (proceso reiniciado) continúa en el paso correcto del guion.
+    assert ScriptedCaseModel(plan=plan).invoke(resumed).content == "cierre"
+    assert model.invoke([*resumed, plan[1]]).content == "Sin acciones operativas adicionales."
+    assert model.invocations == 2 and len(model.seen_prompts) == 2
+
+
+def test_run_live_dev_wires_metadata_anonymizer_and_failure_pair(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Recorre --live-dev sin red: cliente, modelo y contexto de trazas sustituidos."""
+    from contextlib import contextmanager
+
+    import langsmith
+    from langchain_core.messages import AIMessage
+
+    from tests.suite import langsmith_runner as runner
+
+    for name, value in {
+        "ENV_NAME": "dev", "LANGCHAIN_TRACING_V2": "true", "LANGCHAIN_API_KEY": _FAKE_LANGSMITH,
+        "GEMINI_API_KEY": _FAKE_GEMINI, "LANGCHAIN_ENDPOINT": "http://127.0.0.1:9",
+        "LANGCHAIN_PROJECT": "mazda-posventa-langgraph-dev",
+    }.items():
+        monkeypatch.setenv(name, value)
+    clients: list[dict[str, Any]] = []
+    contexts: list[dict[str, Any]] = []
+    configs: list[dict[str, Any]] = []
+
+    class FakeClient:
+        def __init__(self, **kwargs: Any) -> None:
+            clients.append(kwargs)
+
+        def flush(self) -> None:
+            clients[-1]["flushed"] = True
+
+    @contextmanager
+    def fake_tracing(**kwargs: Any):
+        contexts.append(kwargs)
+        yield
+
+    real_run_case = runner.run_matrix_case
+
+    def capture_case(case: dict[str, Any], settings: Any, **kwargs: Any) -> dict[str, Any]:
+        configs.append(kwargs["config"])
+        return real_run_case(case, settings, **kwargs)
+
+    monkeypatch.setattr(langsmith, "Client", FakeClient)
+    monkeypatch.setattr(runner, "tracing_context", fake_tracing)
+    monkeypatch.setattr(runner, "run_matrix_case", capture_case)
+    monkeypatch.setattr(runner, "build_chat_model", lambda settings: runner.ScriptedCaseModel(
+        plan=[AIMessage(content="Sin hallazgos operativos.")]))
+
+    report = runner.run_live_dev(tmp_path)
+
+    assert clients[0]["anonymizer"] is runner.sanitize_payload and clients[0]["flushed"] is True
+    assert contexts[0]["enabled"] is True and contexts[0]["project_name"] == "mazda-posventa-langgraph-dev"
+    assert [config["metadata"]["case_id"] for config in configs] == [
+        "NC-01", "NC-02", "NC-03", "LC-01", "LC-02", "LC-03", "EC-01", "EC-02", "EC-03",
+    ]
+    assert {config["tags"][0] for config in configs} == {"normal", "limite", "error"}
+    assert all(config["metadata"]["provider"] == "google" for config in configs)
+    assert all(config["metadata"]["prompt_version"] == PROMPT_VERSION for config in configs)
+    assert len(report["cases"]) == 9 and all("error" not in case for case in report["cases"])
+    assert report["failure_pair"]["provocado"]["reason"] == "non_select_sql_blocked"
+    assert report["failure_pair"]["corregido"]["sql_reads"] == 1
+    serialized = json.dumps(report)
+    assert _FAKE_LANGSMITH not in serialized and _FAKE_GEMINI not in serialized
+    assert "3MZBM1U76FM123456" not in serialized
