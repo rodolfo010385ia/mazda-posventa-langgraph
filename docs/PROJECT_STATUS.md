@@ -67,7 +67,7 @@
 
 **Objetivo:** Fusionar Fase 1 en `main`, habilitar Python `3.12.16` en `.venv` local respetando `python -m pip install -r requirements.txt`, implementar la arquitectura modular completa de Fase 2 pensando en futura compatibilidad con Google Cloud Run (`TEST`), y comprobarla con `pytest` tanto en macOS Intel como en contenedor `python:3.12-slim` (`linux/amd64`).
 
-**Rama y base:** PR `#1` fusionado en `main` (`e60f066`); desarrollo actual en `feature/fase2-core-agent`.
+**Rama y base:** PR `#1` (`e60f066`) y PR `#2` fusionados en `main` (incluyendo exclusión de `docs/academic/*.pdf` en `.gitignore` preservando los 4 PDFs locales en disco).
 
 **Implementado (archivos creados/modificados):**
 - Dependencias e imagen: `requirements.txt` (73 paquetes fijados con `==`), `.dockerignore`, `Dockerfile` (`python -m pip install --no-cache-dir -r requirements.txt`), `README.md`.
@@ -94,5 +94,4 @@
 - Aún no se ejecutan llamadas reales a Gemini/LangSmith ni consultas MCP contra PostgreSQL vivo (requiere `.env` local del usuario y `DCR-001` en `mazda-posventa-agent` o contenedor `postgres-seed` de Fase 3).
 
 **Siguiente paso concreto:**
-1. Publicar `feature/fase2-core-agent` y abrir/integrar PR `#2` hacia `main`.
-2. Iniciar **Fase 3** (`infra/fase3-docker-dev-y-protocolo-test`): completar el seed autónomo de `postgres-seed` (`54332`) en `infra/docker-compose.dev.yml`, verificar lectura MCP real en `DEV` y documentar el protocolo formal de promoción `DEV -> TEST` hacia Google Cloud Run.
+1. En espera de indicaciones del usuario sobre `main` limpio para abrir la siguiente rama de trabajo.

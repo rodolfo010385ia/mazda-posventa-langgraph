@@ -24,6 +24,9 @@ data/*.db-wal
 data/*.sqlite
 data/*.sqlite3
 
+# Material de referencia local del curso (preservado en disco, no versionado en Git)
+docs/academic/*.pdf
+
 # Logs, temporales y artefactos locales
 *.log
 *.tmp
