@@ -327,3 +327,27 @@ de DEV y simulaciones para FastAPI, notificaciones y LLM. TEST y PROD quedaron
 fuera del alcance. La entrega se cierra con un commit local en la rama del
 integrador. El siguiente paso después de la revisión e integración de la rama
 es ejecutar la Fase B en DEV.
+
+
+---
+
+### 2026-12-10 — Auditoría e integración final de `FEAT-06 Fase B` (Suite Funcional 9 Casos, CLI LangSmith y Reportes Unidad 4)
+
+**Objetivo:** Auditar e integrar en `main` el cierre de `FEAT-06 Fase B` (`test/feat-06-fase-b-certificacion`, commit `03be2b5` sobre `f2cb958`) vía PR `#12`, completando los 9 módulos/hitos del tablero multi-agente.
+
+**Implementado y auditado:**
+- `tests/functional/test_feat06_9cases_suite.py`: certificación funcional E2E de los 9 casos (`NC-01..03`, `LC-01..03`, `EC-01..03`) sobre `build_posventa_graph` con `SqliteSaver` y `SqliteLongTermStore` reales en disco, incluyendo reinicio real en subproceso independiente para `LC-02` y `LC-03` (`interrupt()` + reanudación por `thread_id`), evaluación comparativa *antes vs. después* sobre el grafo compilado, par de fallo provocado/corregido `FX-01` y escaneo de higiene.
+- `tests/suite/langsmith_runner.py` y `tests/unit/test_feat06_observability.py`: CLI `python -m tests.suite.langsmith_runner --offline-summary | --live-dev` con verificación explícita de prerrequisitos `.env` y anonimizador `sanitize_payload` para LangSmith.
+- Paquete documental académico y guía de evidencias: `docs/academic/REPORTE_PROYECTO_U4.md`, `docs/academic/MATRIZ_RIESGOS_Y_GUARDRAILS.md`, `docs/academic/GUION_DEMO_5_7_MIN.md` y `evidence/README.md`, más actualización final de `README.md`, `Memory.md`, `todo.md` y `docs/ROADMAP.md`.
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `.venv/bin/python -m pytest -q` -> `383 passed in 12.08s` (`0` advertencias, Python `3.12.16` `x86_64`).
+- `.venv/bin/python -m tests.suite.langsmith_runner --offline-summary` -> `9/9` casos conformes; evaluación de 40 casos con `0/20 -> 20/20` neutralización adversaria, `0/2 -> 2/2` protección PII y `0/20` falsos positivos.
+- `scan_repository_hygiene([docs, evidence, src, main.py, tests/suite/datasets])` -> `[]` (cero secretos/credenciales expuestos) y filtro léxico académico en `src/agent/` + `main.py` -> `0` coincidencias.
+
+**No ejecutado / Pendiente manual del usuario (`DEV` con credenciales propias):**
+- Emisión de trazas vivas a LangSmith (`.venv/bin/python -m tests.suite.langsmith_runner --live-dev`) y toma de capturas `evidence/01–14` (requiere que el usuario cree su archivo `.env` local no rastreado por Git).
+- `DCR-001` pendiente en el repositorio hermano `mazda-posventa-agent` (`DEV` `127.0.0.1:54322`; cubierto de forma reproducible con `postgres-seed` `127.0.0.1:54332`). `TEST` y `PROD` intactos.
+
+**Siguiente paso concreto:**
+1. Copiar `.env.example` a `.env` con credenciales `DEV`, levantar `postgres-seed` (`54332`), ejecutar `.venv/bin/python -m tests.suite.langsmith_runner --live-dev` y capturar las evidencias de `evidence/README.md` siguiendo `docs/academic/GUION_DEMO_5_7_MIN.md`.
