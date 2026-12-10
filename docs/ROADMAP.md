@@ -35,8 +35,8 @@ Construir y validar un **Agente Ambiental de Supervisión Operativa y Escalamien
 - [x] Fijar versiones exactas (`==`, 73 paquetes) en `requirements.txt` y validar instalación limpia desde cero dentro de `Dockerfile` (`python:3.12-slim`, `linux/amd64`).
 
 ### Fase 3 — Contenedores, `DEV` local y ruta controlada hacia `TEST`
-- [ ] Completar y validar `Dockerfile` (`python:3.12-slim`, `linux/amd64`) y `infra/docker-compose.dev.yml` contra red `DEV` local (`mazda-posventa-agent` o Postgres semilla).
-- [ ] Documentar protocolo de promoción controlada (`DEV -> TEST`) equivalente al de `mazda-posventa-agent` (prohibido tocar `TEST` sin autorización explícita, respaldo previo, verificación y plan de reversa).
+- [x] Certificar `Dockerfile` (`python:3.12-slim`, `linux/amd64`) y `infra/docker-compose.dev.yml` en `DEV` con Postgres semilla. `FEAT-INT` obtuvo 349 pruebas verdes en macOS y Docker, y lecturas vivas MCP en `54332` con `mcp_readonly`.
+- [x] Documentar el [protocolo de promoción DEV → TEST](arquitectura/PROTOCOLO_PROMOCION_TEST_GCP.md) con digest inmutable, versiones de secretos, persistencia SQLite, respaldo, verificación y reversa. Promoción pendiente de autorización explícita.
 
 ### Fase 4 — Pruebas sistemáticas e instrumentación en LangSmith
 - [ ] Redactar matriz previa de 9 casos en `tests/test_agent_suite.py` (3 normales, 3 límite reales, 3 error) + prueba de recuperación de `thread_id` tras reinicio.

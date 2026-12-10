@@ -22,18 +22,22 @@ from src.agent.graph.nodes import (
 )
 from src.agent.graph.state import MazdaAgentState
 from src.agent.guardrails.tool_guard import GuardedToolNode
+from src.agent.tools.catalog_rules import build_catalog_rules_tool
 from src.agent.tools.external_ops import build_escalation_alert_tool, build_operational_api_tool
+from src.agent.tools.fastapi_client import build_supervised_fastapi_action_tool
 from src.agent.tools.health_rules import build_health_evaluation_tool
 from src.agent.tools.mcp_postgres import build_mcp_postgres_query_tool
 
 
 def build_default_tools(settings: AgentSettings) -> list[BaseTool]:
-    """Instancia las 4 herramientas autorizadas del agente operativo."""
+    """Instancia las seis herramientas autorizadas del agente operativo."""
     return [
-        build_mcp_postgres_query_tool(settings),
+        build_mcp_postgres_query_tool(settings, timeout_seconds=15.0),
         build_operational_api_tool(settings),
         build_health_evaluation_tool(),
+        build_catalog_rules_tool(),
         build_escalation_alert_tool(settings),
+        build_supervised_fastapi_action_tool(settings),
     ]
 
 
@@ -63,18 +67,25 @@ def build_posventa_graph(
     checkpointer: BaseCheckpointSaver | None = None,
     model: BaseChatModel | None = None,
     tools: list[BaseTool] | None = None,
+    guardrails_enabled: bool = True,
 ) -> CompiledStateGraph:
     """Compila el StateGraph con guardrails en código, memoria dual e interrupt() HITL."""
+    if not guardrails_enabled and tools is None:
+        raise ValueError("Desactivar guardrails requiere herramientas explícitas del arnés DEV.")
     active_tools = tools if tools is not None else build_default_tools(settings)
     active_model = model if model is not None else build_chat_model(settings)
 
     workflow = StateGraph(MazdaAgentState)
-    workflow.add_node("guardrail_entrada", build_input_guardrail_node())
+    workflow.add_node(
+        "guardrail_entrada", build_input_guardrail_node(guardrails_enabled=guardrails_enabled)
+    )
     workflow.add_node(
         "agente_supervisor",
-        build_supervisor_node(model=active_model, tools=active_tools, store=store),
+        build_supervisor_node(
+            model=active_model, tools=active_tools, store=store, guardrails_enabled=guardrails_enabled
+        ),
     )
-    workflow.add_node("guarded_tools", GuardedToolNode(active_tools))
+    workflow.add_node("guarded_tools", GuardedToolNode(active_tools, guardrails_enabled=guardrails_enabled))
     workflow.add_node("persistir_memoria", build_persist_memory_node(store=store))
 
     workflow.add_edge(START, "guardrail_entrada")

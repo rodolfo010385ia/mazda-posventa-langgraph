@@ -12,10 +12,15 @@ from uuid import uuid4
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.types import Command
+from langsmith import Client, tracing_context
 
+from src.agent.config.llm import describe_active_model
 from src.agent.config.settings import AgentSettings, get_settings
 from src.agent.graph.workflow import build_posventa_graph, export_graph_mermaid
+from src.agent.guardrails.input_guard import mask_pii
 from src.agent.memory.sqlite_memory import SqliteLongTermStore, open_checkpointer
+from src.agent.prompts.system_prompts import PROMPT_VERSION
+from src.agent.tools.fastapi_client import sanitize_payload
 
 
 def configure_langsmith_env(settings: AgentSettings) -> None:
@@ -107,18 +112,26 @@ def main(argv: list[str] | None = None) -> int:
     run_config: dict[str, Any] = {
         "configurable": {"thread_id": args.thread_id},
         "recursion_limit": settings.agent_recursion_limit,
-        "tags": [args.tag, f"mode:{args.mode}", f"env:{settings.env_name}"],
+        "tags": [args.tag, f"mode:{args.mode}", f"env:{settings.env_name}", f"prompt:v{PROMPT_VERSION}"],
         "metadata": {
-            "dealer_code": dealer_code,
-            "case_id": case_id,
+            "dealer_code": mask_pii(dealer_code)[0],
+            "case_id": mask_pii(case_id)[0],
+            "thread_id": mask_pii(args.thread_id)[0],
             "mode": args.mode,
+            "tag": args.tag,
             "env_name": settings.env_name,
+            "prompt_version": PROMPT_VERSION,
+            **{key: mask_pii(value)[0] for key, value in describe_active_model(settings).items()},
         },
     }
 
+    trace_client = Client(anonymizer=sanitize_payload) if settings.langchain_tracing_v2 else None
     store = SqliteLongTermStore(settings.agent_store_db)
     try:
-        with open_checkpointer(settings.agent_checkpoints_db) as checkpointer:
+        with (
+            tracing_context(enabled=settings.langchain_tracing_v2, client=trace_client),
+            open_checkpointer(settings.agent_checkpoints_db) as checkpointer,
+        ):
             graph = build_posventa_graph(
                 settings=settings,
                 store=store,
@@ -131,6 +144,14 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"El hilo '{args.thread_id}' no tiene pausas pendientes por reanudar.")
                     return 0
 
+                dealer_code = snapshot.values["dealer_code"]
+                case_id = snapshot.values["case_id"]
+                mode = snapshot.values["mode"]
+                run_config["metadata"].update(
+                    dealer_code=mask_pii(dealer_code)[0], case_id=mask_pii(case_id)[0], mode=mode
+                )
+                run_config["tags"][1] = f"mode:{mode}"
+
                 decision = args.decision
                 if decision is None:
                     if not sys.stdin.isatty():
@@ -139,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
                             file=sys.stderr,
                         )
                         return 2
-                    raw = input("¿Aprobar envío de alerta externa? [approved/rejected]: ").strip().lower()
+                    raw = input("¿Aprobar la acción externa? [approved/rejected]: ").strip().lower()
                     decision = "approved" if raw in {"approved", "approve", "si", "sí", "y", "yes"} else "rejected"
 
                 result = graph.invoke(Command(resume={"decision": decision}), config=run_config)
@@ -163,6 +184,9 @@ def main(argv: list[str] | None = None) -> int:
                     "case_id": case_id,
                     "active_routine": "auditoria",
                     "health_snapshot": None,
+                    "catalog_snapshot": None,
+                    "hitl_trigger_reasons": [],
+                    "prompt_version": PROMPT_VERSION,
                     "pending_escalation": None,
                     "human_decision": None,
                     "guardrail_blocked": False,
