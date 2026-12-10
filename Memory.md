@@ -20,7 +20,7 @@
 | **`FEAT-00`** | `feature/feat-00-contracts` | `[✓]` | Contratos `MazdaAgentState`, `schemas.py` (`S1`-`S12` + FastAPI idempotente), `settings.py` y `pytest.ini` congelados en `main` (`70 passed in 2.90s`). |
 | **`FEAT-01`** | `feature/feat-01-sqlite-memory` | `[x]` | Auditoría HITL, dedup multi-tick, `MemoryPersistenceError` y seed `54332` (`88 passed in 5.27s`). SQL sin ejecutar en PostgreSQL real. |
 | **`FEAT-02`** | `feature/feat-02-catalog-rules` | `[x]` | `catalog_rules.py` (`S1`-`S12`, 45m, >120m, frenos/dir, <50%/95%) y `health_rules.py` armonizado (`124 passed in 6.00s`, 36 de `FEAT-02`). |
-| **`FEAT-03`** | `feature/feat-03-connectors` | `[ ]` | MCP y API v1 en `main`; falta `fastapi_client.py` con `Idempotency-Key` y tests `MockTransport`. |
+| **`FEAT-03`** | `feature/feat-03-connectors` | `[x]` | `fastapi_client.py` idempotente y MCP con timeout/redacción (`160 passed in 5.97s`, solo mocks). `FEAT-INT`: `registrar_accion_operativa_api` requiere allowlist **y** HITL en `tool_guard.py`. |
 | **`FEAT-04`** | `feature/feat-04-guardrails` | `[ ]` | Guardrails v1 en `main`; falta `TC-04` ampliado, 4 triggers HITL, `output_guard.py` y switch eval. |
 | **`FEAT-05`** | `feature/feat-05-prompts-llm` | `[ ]` | Prompts/LLM v1 en `main`; falta `PROMPT_VERSION`, desambiguación de catálogo y `describe_active_model`. |
 | **`FEAT-06`** | `test/feat-06-langsmith-suite` | `[ ]` | Pendiente Fase A (datasets 9 casos + arnés) y Fase B (trazas LangSmith + antes/después + reporte). |
