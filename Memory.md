@@ -18,7 +18,7 @@
 | Feature | Rama Asignada | Estado | Última Evidencia `pytest` / Notas de Contexto |
 | :--- | :--- | :---: | :--- |
 | **`FEAT-00`** | `feature/feat-00-contracts` | `[✓]` | Contratos `MazdaAgentState`, `schemas.py` (`S1`-`S12` + FastAPI idempotente), `settings.py` y `pytest.ini` congelados en `main` (`70 passed in 2.90s`). |
-| **`FEAT-01`** | `feature/feat-01-sqlite-memory` | `[ ]` | Base SQLite WAL en `main`; falta bitácora HITL, dedup multi-tick y seed SQL `54332`. |
+| **`FEAT-01`** | `feature/feat-01-sqlite-memory` | `[x]` | Auditoría HITL, dedup multi-tick, `MemoryPersistenceError` y seed `54332` (`88 passed in 5.27s`). SQL sin ejecutar en PostgreSQL real. |
 | **`FEAT-02`** | `feature/feat-02-catalog-rules` | `[ ]` | `health_rules.py` v1 en `main`; falta `catalog_rules.py` (`S1`-`S12`, 45m, >120m, frenos/dir). |
 | **`FEAT-03`** | `feature/feat-03-connectors` | `[ ]` | MCP y API v1 en `main`; falta `fastapi_client.py` con `Idempotency-Key` y tests `MockTransport`. |
 | **`FEAT-04`** | `feature/feat-04-guardrails` | `[ ]` | Guardrails v1 en `main`; falta `TC-04` ampliado, 4 triggers HITL, `output_guard.py` y switch eval. |

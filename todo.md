@@ -47,16 +47,16 @@
 ### `FEAT-01` — Capa de Persistencia Dual SQLite, Auditoría HITL y Semilla Portable
 - **Rama:** `feature/feat-01-sqlite-memory` · **Depende de:** `FEAT-00` congelado
 - **Archivos exclusivos:** `src/agent/memory/sqlite_memory.py`, `infra/seed/01_schema_and_seed_syn064.sql`, `infra/seed/02_mcp_readonly_role.sql`, `tests/unit/test_feat01_memory.py`, `tests/functional/test_feat01_memory.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]`
 - **Tareas:**
-  - `[ ]` Agregar en `src/agent/memory/sqlite_memory.py` funciones de auditoría HITL (`record_hitl_audit_event`, `load_recent_hitl_decisions`), deduplicación por ventana (`has_active_duplicate_escalation`) y excepción controlada `MemoryPersistenceError`.
-  - `[ ]` Crear `infra/seed/01_schema_and_seed_syn064.sql` y `infra/seed/02_mcp_readonly_role.sql` (exclusivos para el contenedor aislado `postgres-seed` en `127.0.0.1:54332`, con tablas operativas sin PII, catálogo `S1`–`S12` de `SYN-064` y rol `mcp_readonly` solo `SELECT`).
-  - `[ ]` Completar docstrings, tipado estricto y verificar cero referencias académicas en `sqlite_memory.py`.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat01_memory.py`.
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat01_memory.py` (incluyendo simulación real de cierre y reinicio de proceso sobre archivos `.db` en disco y concurrencia WAL).
+  - `[x]` Agregar en `src/agent/memory/sqlite_memory.py` funciones de auditoría HITL (`record_hitl_audit_event`, `load_recent_hitl_decisions`), deduplicación por ventana (`has_active_duplicate_escalation`) y excepción controlada `MemoryPersistenceError`.
+  - `[x]` Crear `infra/seed/01_schema_and_seed_syn064.sql` y `infra/seed/02_mcp_readonly_role.sql` (exclusivos para el contenedor aislado `postgres-seed` en `127.0.0.1:54332`, con tablas operativas sin PII, catálogo `S1`–`S12` de `SYN-064` y rol `mcp_readonly` solo `SELECT`).
+  - `[x]` Completar docstrings, tipado estricto y verificar cero referencias académicas en `sqlite_memory.py`.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat01_memory.py`.
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat01_memory.py` (incluyendo simulación real de cierre y reinicio de proceso sobre archivos `.db` en disco y concurrencia WAL).
 - **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - Comando ejecutado: `.venv/bin/python -m pytest -v` (`darwin`, Python `3.12.16`)
+  - Resultado obtenido: `88 passed in 5.27s` (18 de ellas de `FEAT-01`). Los `.sql` solo tienen inspección estática: **no** se ejecutaron contra PostgreSQL.
 
 ---
 
