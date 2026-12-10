@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import sqlite3
-from typing import Any, Iterator
+from typing import Any, Iterator, Literal
+from uuid import uuid4
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.store.base import (
@@ -24,6 +25,14 @@ from langgraph.store.base import (
     SearchOp,
 )
 
+from src.agent.guardrails.input_guard import mask_pii
+
+_SEARCH_PAGE_SIZE = 200
+
+
+class MemoryPersistenceError(RuntimeError):
+    """Fallo controlado de persistencia: JSON corrupto o error irrecuperable de SQLite."""
+
 
 class SqliteLongTermStore(BaseStore):
     """Implementación persistente en SQLite de BaseStore para memoria entre hilos y sesiones."""
@@ -35,13 +44,20 @@ class SqliteLongTermStore(BaseStore):
         self._persistent_conn: sqlite3.Connection | None = (
             sqlite3.connect(":memory:", check_same_thread=False) if db_path == ":memory:" else None
         )
-        self._init_schema()
+        try:
+            self._init_schema()
+        except sqlite3.Error as exc:
+            raise MemoryPersistenceError(f"No se pudo inicializar el store SQLite: {exc}") from exc
 
     def _connect(self) -> sqlite3.Connection:
         if self._persistent_conn is not None:
             return self._persistent_conn
         conn = sqlite3.connect(self.db_path, timeout=10.0, check_same_thread=False)
-        conn.execute("PRAGMA journal_mode=WAL;")
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+        except sqlite3.Error:
+            conn.close()
+            raise
         return conn
 
     def _close_if_ephemeral(self, conn: sqlite3.Connection) -> None:
@@ -76,7 +92,20 @@ class SqliteLongTermStore(BaseStore):
         return tuple(raw.split("/")) if raw else ()
 
     def batch(self, ops: Iterable[Op]) -> list[Result]:
-        """Ejecuta operaciones de lectura, búsqueda y escritura sobre SQLite."""
+        """Ejecuta operaciones de lectura, búsqueda y escritura sobre SQLite.
+
+        Raises:
+            MemoryPersistenceError: ante JSON corrupto o errores de SQLite; la
+                transacción en curso se revierte.
+        """
+        try:
+            return self._run_batch(ops)
+        except json.JSONDecodeError as exc:
+            raise MemoryPersistenceError(f"JSON corrupto en el store SQLite: {exc}") from exc
+        except sqlite3.Error as exc:
+            raise MemoryPersistenceError(f"Fallo de SQLite en el store: {exc}") from exc
+
+    def _run_batch(self, ops: Iterable[Op]) -> list[Result]:
         results: list[Result] = []
         conn = self._connect()
         try:
@@ -160,6 +189,9 @@ class SqliteLongTermStore(BaseStore):
                 else:
                     raise TypeError(f"Operación no soportada en SqliteLongTermStore: {type(op)!r}")
             conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
         finally:
             self._close_if_ephemeral(conn)
         return results
@@ -195,18 +227,29 @@ def _matches_conditions(
 
 @contextmanager
 def open_checkpointer(db_path: str) -> Iterator[SqliteSaver]:
-    """Abre un SqliteSaver conectado al archivo local configurado."""
+    """Abre un SqliteSaver conectado al archivo local configurado.
+
+    Raises:
+        MemoryPersistenceError: si SQLite falla al abrir o durante el uso del saver,
+            o si un registro JSON del checkpoint está corrupto.
+    """
     if db_path != ":memory:":
         Path(db_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, check_same_thread=False)
-    if db_path != ":memory:":
-        conn.execute("PRAGMA journal_mode=WAL;")
+    conn: sqlite3.Connection | None = None
     try:
+        conn = sqlite3.connect(db_path, timeout=10.0, check_same_thread=False)
+        if db_path != ":memory:":
+            conn.execute("PRAGMA journal_mode=WAL;")
         saver = SqliteSaver(conn)
         saver.setup()
         yield saver
+    except json.JSONDecodeError as exc:
+        raise MemoryPersistenceError(f"JSON corrupto en el checkpointer: {exc}") from exc
+    except sqlite3.Error as exc:
+        raise MemoryPersistenceError(f"Fallo de SQLite en el checkpointer: {exc}") from exc
     finally:
-        conn.close()
+        if conn is not None:
+            conn.close()
 
 
 def load_recent_dealer_incidents(
@@ -237,3 +280,84 @@ def record_dealer_incident(
         "escalation_outcome": escalation_outcome,
     }
     store.put(("dealers", dealer_code, "incidents"), case_id, payload)
+
+
+def record_hitl_audit_event(
+    store: BaseStore,
+    *,
+    dealer_code: str,
+    case_id: str,
+    thread_id: str,
+    tool_name: str,
+    decision: Literal["approved", "rejected"],
+    reasons: list[str],
+    reviewer_note: str | None = None,
+) -> dict[str, Any]:
+    """Registra una decisión humana en la bitácora de auditoría de la sucursal.
+
+    Cada llamada crea un registro nuevo (nunca sobrescribe decisiones previas del
+    mismo caso). Los textos libres se enmascaran antes de persistirse.
+
+    Raises:
+        ValueError: si ``decision`` no es ``approved`` ni ``rejected``.
+        MemoryPersistenceError: si el store no puede escribir.
+    """
+    if decision not in ("approved", "rejected"):
+        raise ValueError(f"Decisión HITL no válida: {decision!r}")
+    payload: dict[str, Any] = {
+        "dealer_code": dealer_code,
+        "case_id": case_id,
+        "thread_id": thread_id,
+        "tool_name": tool_name,
+        "decision": decision,
+        "reasons": [mask_pii(reason)[0] for reason in reasons],
+        "reviewer_note": None if reviewer_note is None else mask_pii(reviewer_note)[0],
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+    store.put(("dealers", dealer_code, "hitl_audit"), f"{case_id}:{uuid4().hex}", payload)
+    return payload
+
+
+def load_recent_hitl_decisions(
+    store: BaseStore, dealer_code: str, limit: int = 5
+) -> list[dict[str, Any]]:
+    """Recupera las decisiones humanas más recientes de la sucursal (la última primero)."""
+    if limit <= 0:
+        return []
+    items = store.search(("dealers", dealer_code, "hitl_audit"), limit=limit)
+    return [item.value for item in items]
+
+
+def has_active_duplicate_escalation(
+    store: BaseStore,
+    *,
+    dealer_code: str,
+    status: str,
+    cooldown_minutes: int = 30,
+) -> bool:
+    """Indica si ya existe un escalamiento con el mismo estado dentro de la ventana.
+
+    Revisa todos los incidentes de la sucursal. Un registro sin marca de tiempo
+    legible se ignora, para no suprimir una alerta por un dato defectuoso.
+    """
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=cooldown_minutes)
+    offset = 0
+    while True:
+        items = store.search(
+            ("dealers", dealer_code, "incidents"), limit=_SEARCH_PAGE_SIZE, offset=offset
+        )
+        for item in items:
+            incident = item.value
+            if incident.get("requires_escalation") is not True or incident.get("status") != status:
+                continue
+            try:
+                recorded_at = datetime.fromisoformat(str(incident.get("timestamp")))
+            except ValueError:
+                continue
+            if recorded_at.tzinfo is None:
+                recorded_at = recorded_at.replace(tzinfo=timezone.utc)
+            if recorded_at >= cutoff:
+                return True
+        if len(items) < _SEARCH_PAGE_SIZE:
+            return False
+        offset += _SEARCH_PAGE_SIZE

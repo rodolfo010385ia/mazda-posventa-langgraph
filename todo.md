@@ -47,16 +47,16 @@
 ### `FEAT-01` — Capa de Persistencia Dual SQLite, Auditoría HITL y Semilla Portable
 - **Rama:** `feature/feat-01-sqlite-memory` · **Depende de:** `FEAT-00` congelado
 - **Archivos exclusivos:** `src/agent/memory/sqlite_memory.py`, `infra/seed/01_schema_and_seed_syn064.sql`, `infra/seed/02_mcp_readonly_role.sql`, `tests/unit/test_feat01_memory.py`, `tests/functional/test_feat01_memory.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]`
 - **Tareas:**
-  - `[ ]` Agregar en `src/agent/memory/sqlite_memory.py` funciones de auditoría HITL (`record_hitl_audit_event`, `load_recent_hitl_decisions`), deduplicación por ventana (`has_active_duplicate_escalation`) y excepción controlada `MemoryPersistenceError`.
-  - `[ ]` Crear `infra/seed/01_schema_and_seed_syn064.sql` y `infra/seed/02_mcp_readonly_role.sql` (exclusivos para el contenedor aislado `postgres-seed` en `127.0.0.1:54332`, con tablas operativas sin PII, catálogo `S1`–`S12` de `SYN-064` y rol `mcp_readonly` solo `SELECT`).
-  - `[ ]` Completar docstrings, tipado estricto y verificar cero referencias académicas en `sqlite_memory.py`.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat01_memory.py`.
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat01_memory.py` (incluyendo simulación real de cierre y reinicio de proceso sobre archivos `.db` en disco y concurrencia WAL).
+  - `[x]` Agregar en `src/agent/memory/sqlite_memory.py` funciones de auditoría HITL (`record_hitl_audit_event`, `load_recent_hitl_decisions`), deduplicación por ventana (`has_active_duplicate_escalation`) y excepción controlada `MemoryPersistenceError`.
+  - `[x]` Crear `infra/seed/01_schema_and_seed_syn064.sql` y `infra/seed/02_mcp_readonly_role.sql` (exclusivos para el contenedor aislado `postgres-seed` en `127.0.0.1:54332`, con tablas operativas sin PII, catálogo `S1`–`S12` de `SYN-064` y rol `mcp_readonly` solo `SELECT`).
+  - `[x]` Completar docstrings, tipado estricto y verificar cero referencias académicas en `sqlite_memory.py`.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat01_memory.py`.
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat01_memory.py` (incluyendo simulación real de cierre y reinicio de proceso sobre archivos `.db` en disco y concurrencia WAL).
 - **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - Comando ejecutado: `.venv/bin/python -m pytest -v` (`darwin`, Python `3.12.16`)
+  - Resultado obtenido: `88 passed in 5.27s` (18 de ellas de `FEAT-01`). Los `.sql` solo tienen inspección estática: **no** se ejecutaron contra PostgreSQL.
 
 ---
 
@@ -156,7 +156,7 @@
 | Orden | Feature | Estado Cola | Rama / PR Recibido | Comando `pytest` Verificado por Integrador | Punto de Conexión en `nodes.py` / `workflow.py` / `main.py` | Verificación E2E Post-Ensamblaje |
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- |
 | 1 | **`FEAT-00`** | `[✓]` | `feature/feat-00-contracts` (PR `#4`) | `.venv/bin/python -m pytest -v` (`70 passed in 2.90s`) | Contratos congelados (`state.py`, `schemas.py`, `settings.py`, `pytest.ini`) en `main` | No-regresión verificada (`test_fase2_core.py` OK) |
-| 2 | **`FEAT-01`** | `[ ]` | `feature/feat-01-sqlite-memory` | `pytest tests/unit/test_feat01_memory.py tests/functional/test_feat01_memory.py -v` | `persistir_memoria` / `agente_supervisor` en `nodes.py` + volumen `infra/seed/` en `docker-compose.dev.yml` | Pendiente |
+| 2 | **`FEAT-01`** | `[x]` | `feature/feat-01-sqlite-memory` (PR `#5`) | `.venv/bin/python -m pytest -v` (`88 passed in 5.58s`) | `sqlite_memory.py` + `infra/seed/` fusionados en `main`; pendiente cablear en `nodes.py` y `docker-compose.dev.yml` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 3 | **`FEAT-02`** | `[ ]` | `feature/feat-02-catalog-rules` | `pytest tests/unit/test_feat02_catalog_rules.py tests/functional/test_feat02_catalog_rules.py -v` | Registro de `build_catalog_rules_tool()` + `build_health_evaluation_tool()` en `build_default_tools()` (`workflow.py`) | Pendiente |
 | 4 | **`FEAT-03`** | `[ ]` | `feature/feat-03-connectors` | `pytest tests/unit/test_feat03_connectors.py tests/functional/test_feat03_connectors.py -v` | Registro de `query`, `consultar_estado_operativo_api`, `registrar_accion_operativa_api` y `enviar_alerta_escalamiento` en `workflow.py` | Pendiente |
 | 5 | **`FEAT-04`** | `[ ]` | `feature/feat-04-guardrails` | `pytest tests/unit/test_feat04_guardrails.py tests/functional/test_feat04_guardrails.py -v` | `guardrail_entrada`, `GuardedToolNode` (`guarded_tools`) e `inspect_agent_output` en `nodes.py` / `workflow.py` | Pendiente |
