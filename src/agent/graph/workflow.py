@@ -1,0 +1,129 @@
+"""Construcción y compilación del StateGraph del agente operativo Posventa."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage
+from langchain_core.tools import BaseTool
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.store.base import BaseStore
+
+from src.agent.config.llm import build_chat_model
+from src.agent.config.settings import AgentSettings
+from src.agent.graph.nodes import (
+    build_input_guardrail_node,
+    build_persist_memory_node,
+    build_supervisor_node,
+)
+from src.agent.graph.state import MazdaAgentState
+from src.agent.guardrails.tool_guard import GuardedToolNode
+from src.agent.tools.external_ops import build_escalation_alert_tool, build_operational_api_tool
+from src.agent.tools.health_rules import build_health_evaluation_tool
+from src.agent.tools.mcp_postgres import build_mcp_postgres_query_tool
+
+
+def build_default_tools(settings: AgentSettings) -> list[BaseTool]:
+    """Instancia las 4 herramientas autorizadas del agente operativo."""
+    return [
+        build_mcp_postgres_query_tool(settings),
+        build_operational_api_tool(settings),
+        build_health_evaluation_tool(),
+        build_escalation_alert_tool(settings),
+    ]
+
+
+def route_after_input_guardrail(
+    state: MazdaAgentState,
+) -> Literal["agente_supervisor", "__end__"]:
+    """Corta la ejecución hacia END si el guardrail de entrada bloqueó el mensaje."""
+    if state.get("guardrail_blocked"):
+        return END
+    return "agente_supervisor"
+
+
+def route_after_supervisor(
+    state: MazdaAgentState,
+) -> Literal["guarded_tools", "persistir_memoria"]:
+    """Enruta hacia ejecución controlada de herramientas o hacia cierre en memoria."""
+    messages = state.get("messages", [])
+    if messages and isinstance(messages[-1], AIMessage) and messages[-1].tool_calls:
+        return "guarded_tools"
+    return "persistir_memoria"
+
+
+def build_posventa_graph(
+    *,
+    settings: AgentSettings,
+    store: BaseStore,
+    checkpointer: BaseCheckpointSaver | None = None,
+    model: BaseChatModel | None = None,
+    tools: list[BaseTool] | None = None,
+) -> CompiledStateGraph:
+    """Compila el StateGraph con guardrails en código, memoria dual e interrupt() HITL."""
+    active_tools = tools if tools is not None else build_default_tools(settings)
+    active_model = model if model is not None else build_chat_model(settings)
+
+    workflow = StateGraph(MazdaAgentState)
+    workflow.add_node("guardrail_entrada", build_input_guardrail_node())
+    workflow.add_node(
+        "agente_supervisor",
+        build_supervisor_node(model=active_model, tools=active_tools, store=store),
+    )
+    workflow.add_node("guarded_tools", GuardedToolNode(active_tools))
+    workflow.add_node("persistir_memoria", build_persist_memory_node(store=store))
+
+    workflow.add_edge(START, "guardrail_entrada")
+    workflow.add_conditional_edges(
+        "guardrail_entrada",
+        route_after_input_guardrail,
+        {
+            "agente_supervisor": "agente_supervisor",
+            END: END,
+        },
+    )
+    workflow.add_conditional_edges(
+        "agente_supervisor",
+        route_after_supervisor,
+        {
+            "guarded_tools": "guarded_tools",
+            "persistir_memoria": "persistir_memoria",
+        },
+    )
+    workflow.add_edge("guarded_tools", "agente_supervisor")
+    workflow.add_edge("persistir_memoria", END)
+
+    return workflow.compile(checkpointer=checkpointer, store=store)
+
+
+def export_graph_mermaid(output_path: str | Path = "docs/architecture.mmd") -> Path:
+    """Exporta la representación Mermaid del grafo compilado sin requerir API keys."""
+    from langchain_core.language_models.fake_chat_models import FakeListChatModel
+    from src.agent.memory.sqlite_memory import SqliteLongTermStore
+
+    class _BindableStubModel(FakeListChatModel):
+        def bind_tools(self, tools: object, **kwargs: object) -> _BindableStubModel:  # noqa: ARG002
+            return self
+
+    settings = AgentSettings()
+    store = SqliteLongTermStore(":memory:")
+    try:
+        compiled = build_posventa_graph(
+            settings=settings,
+            store=store,
+            checkpointer=None,
+            model=_BindableStubModel(responses=["ok"]),
+            tools=[],
+        )
+        mermaid_source = compiled.get_graph().draw_mermaid()
+    finally:
+        store.close()
+
+    target = Path(output_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(mermaid_source, encoding="utf-8")
+    return target

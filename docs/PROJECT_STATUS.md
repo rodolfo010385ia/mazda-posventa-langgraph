@@ -60,3 +60,38 @@
 **Siguiente paso concreto:**
 1. Revisar `docs/arquitectura/DISENO_FASE1.md`, publicar rama `docs/fase1-arquitectura` y fusionar vía PR a `main`.
 2. Iniciar Fase 2 en rama `feature/fase2-core-agent` fijando versiones `==` en `requirements.txt` (con Python `3.12` + `python -m pip install -r requirements.txt`) e implementando `src/agent/`.
+
+---
+
+### 2026-12-10 — Integración de PR #1 e implementación/validación completa de Fase 2 (`x86_64` + `linux/amd64`)
+
+**Objetivo:** Fusionar Fase 1 en `main`, habilitar Python `3.12.16` en `.venv` local respetando `python -m pip install -r requirements.txt`, implementar la arquitectura modular completa de Fase 2 pensando en futura compatibilidad con Google Cloud Run (`TEST`), y comprobarla con `pytest` tanto en macOS Intel como en contenedor `python:3.12-slim` (`linux/amd64`).
+
+**Rama y base:** PR `#1` (`e60f066`) y PR `#2` fusionados en `main` (incluyendo exclusión de `docs/academic/*.pdf` en `.gitignore` preservando los 4 PDFs locales en disco).
+
+**Implementado (archivos creados/modificados):**
+- Dependencias e imagen: `requirements.txt` (73 paquetes fijados con `==`), `.dockerignore`, `Dockerfile` (`python -m pip install --no-cache-dir -r requirements.txt`), `README.md`.
+- Núcleo modular del agente:
+  - `src/agent/config/settings.py` (con guardia `validate_dev_isolation` que impide conectar a hosts remotos o puertos `TEST` `56322`/`5679` cuando `ENV_NAME=dev`, y rutas SQLite configurables para `/tmp` en Cloud Run).
+  - `src/agent/config/llm.py` (`ChatGoogleGenerativeAI` `temperature=0` con respaldo `ChatGroq`).
+  - `src/agent/prompts/system_prompts.py` (dinámico por `chat`/`tick` y `auditoria`/`escalamiento`, 0 términos académicos).
+  - `src/agent/memory/sqlite_memory.py` (`SqliteSaver` + `SqliteLongTermStore(BaseStore)` en SQLite WAL).
+  - `src/agent/tools/{schemas.py,health_rules.py,mcp_postgres.py,external_ops.py}` (las 4 herramientas con contratos Pydantic v2 estrictos, timeouts y manejo de `503`).
+  - `src/agent/guardrails/{input_guard.py,tool_guard.py}` (máscara PII para VIN/email/teléfono/placa, anti-inyección, validador SQL solo-`SELECT`, *allowlist* e `interrupt()` HITL).
+  - `src/agent/graph/{state.py,nodes.py,workflow.py}`, `main.py` y `docs/architecture.mmd`.
+- Pruebas automatizadas: `tests/test_fase2_core.py` (7 pruebas unitarias y de grafo end-to-end con `SqliteSaver`, `BaseStore` e `interrupt()`/`Command(resume=...)`).
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `gh pr merge 1 --merge --delete-branch` -> `main` actualizado en `e60f066`.
+- `.venv/bin/python --version` -> `Python 3.12.16` (`cpython-3.12.16-macos-x86_64-none`).
+- `.venv/bin/python main.py --export-graph` -> exportó `docs/architecture.mmd`.
+- `.venv/bin/python -m pytest -v` (macOS `x86_64`) -> `7 passed in 3.89s`.
+- `docker build --platform linux/amd64 -t mazda-posventa-langgraph:dev .` -> compilado con éxito desde cero (contexto `205.32 kB`, `pip install -r requirements.txt` sin errores).
+- `docker run --rm mazda-posventa-langgraph:dev python -m pytest -v` (`linux/amd64`) -> `7 passed in 3.05s`.
+
+**No ejecutado / Estado de `DEV` y `TEST`:**
+- `TEST` (local y Google Cloud): no tocado; bloqueado preventivamente en código bajo `ENV_NAME=dev`.
+- Aún no se ejecutan llamadas reales a Gemini/LangSmith ni consultas MCP contra PostgreSQL vivo (requiere `.env` local del usuario y `DCR-001` en `mazda-posventa-agent` o contenedor `postgres-seed` de Fase 3).
+
+**Siguiente paso concreto:**
+1. En espera de indicaciones del usuario sobre `main` limpio para abrir la siguiente rama de trabajo.

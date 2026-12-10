@@ -11,7 +11,7 @@ Construir y validar un **Agente Ambiental de Supervisión Operativa y Escalamien
 - [x] Definir repositorio independiente (`https://github.com/rodolfo010385ia/mazda-posventa-langgraph.git`) y estructura modular base.
 - [x] Crear `AGENTS.md`, `Memory.md`, `.gitignore`, `.env.example`, `README.md` y bitácoras iniciales.
 - [x] Inicializar/verificar `git` local vinculado a `origin` y realizar commit inicial limpio en `main` (`1a3fd10`, publicado en `origin/main`, sin secretos).
-- [ ] Instalar Python `3.12` en macOS Intel (`x86_64`) y crear `.venv` dedicado para `python -m pip install -r requirements.txt` (Docker `python:3.12-slim` ya disponible con Docker Desktop activo).
+- [x] Instalar Python `3.12` (`3.12.16` `x86_64`) en macOS Intel y crear `.venv` dedicado para `python -m pip install -r requirements.txt` + imagen `python:3.12-slim` (`linux/amd64`) validada en Docker Desktop.
 - [x] Verificar acceso a `npx` / `@modelcontextprotocol/server-postgres` (fijada versión exacta `@modelcontextprotocol/server-postgres@0.6.2`).
 
 ### Fase 1 — Alcance, diseño del grafo y contrato con `mazda-posventa-agent`
@@ -21,18 +21,18 @@ Construir y validar un **Agente Ambiental de Supervisión Operativa y Escalamien
 - [x] Definir en `docs/arquitectura/DISENO_FASE1.md` el contrato del seed sintético portable (`--profile standalone`, puerto `127.0.0.1:54332`) para que cualquier evaluador ejecute el `README.md` desde cero.
 
 ### Fase 2 — Implementación modular del agente (`src/agent/` y `main.py`)
-- [ ] `config/`: `settings.py` (Pydantic Settings desde `.env`) y `llm.py` (fábrica `Gemini Flash` gratuita / respaldo `Groq`, `temperature=0`).
-- [ ] `prompts/`: `system_prompts.py` (dinámico por modo `chat` / `tick`, sin referencias académicas).
-- [ ] `memory/`: `sqlite_memory.py` (`SqliteSaver` en `data/checkpoints.db` + `BaseStore` persistente en `data/long_term_store.db`).
-- [ ] `tools/`:
-  - `schemas.py` (contratos Pydantic v2 estrictos).
+- [x] `config/`: `settings.py` (Pydantic Settings desde `.env` con bloqueo de aislamiento `DEV`) y `llm.py` (fábrica `Gemini Flash` gratuita / respaldo `Groq`, `temperature=0`).
+- [x] `prompts/`: `system_prompts.py` (dinámico por modo `chat` / `tick` y rutina `auditoria` / `escalamiento`, sin referencias académicas).
+- [x] `memory/`: `sqlite_memory.py` (`SqliteSaver` en `data/checkpoints.db` + `SqliteLongTermStore(BaseStore)` persistente en `data/long_term_store.db`).
+- [x] `tools/`:
+  - `schemas.py` (contratos Pydantic v2 estrictos de las 4 herramientas).
   - `health_rules.py` (herramienta propia `evaluar_salud_taller`: umbrales `>= 95 %`, `< 50 %`, críticos, SLA 45 min).
-  - `mcp_postgres.py` (cliente MCP vía `langchain-mcp-adapters`, solo `SELECT`).
-  - `external_ops.py` (lectura FastAPI `DEV` + acción `enviar_alerta_escalamiento` SMTP/Slack con reintentos, timeout y manejo `503`).
-- [ ] `guardrails/`: `input_guard.py` (anti-inyección y enmascaramiento PII antes de LLM/LangSmith) y `tool_guard.py` (`GuardedToolNode` con *allowlist*, bloqueo SQL no-`SELECT` e `interrupt()`).
-- [ ] `graph/`: `state.py`, `nodes.py`, `workflow.py` + exportación `docs/architecture.mmd` (`draw_mermaid()`).
-- [ ] `main.py`: CLI con modos `--mode chat`, `--mode tick`, `--thread-id`, `--resume` y `--export-graph`.
-- [ ] Fijar versiones exactas (`==`) en `requirements.txt` y validar instalación desde carpeta limpia.
+  - `mcp_postgres.py` (cliente MCP vía `langchain-mcp-adapters`, solo `SELECT`, sanitización de errores).
+  - `external_ops.py` (`consultar_estado_operativo_api` hacia FastAPI `DEV` + acción `enviar_alerta_escalamiento` SMTP/Slack con reintentos, timeout y manejo `503`).
+- [x] `guardrails/`: `input_guard.py` (anti-inyección y enmascaramiento PII antes de LLM/LangSmith) y `tool_guard.py` (`GuardedToolNode` con *allowlist*, bloqueo SQL no-`SELECT` e `interrupt()`).
+- [x] `graph/`: `state.py`, `nodes.py`, `workflow.py` + exportación verificada `docs/architecture.mmd` (`draw_mermaid()`).
+- [x] `main.py`: CLI con modos `--mode chat`, `--mode tick`, `--thread-id`, `--resume`, `--decision` y `--export-graph` (compatible con Cloud Run Jobs).
+- [x] Fijar versiones exactas (`==`, 73 paquetes) en `requirements.txt` y validar instalación limpia desde cero dentro de `Dockerfile` (`python:3.12-slim`, `linux/amd64`).
 
 ### Fase 3 — Contenedores, `DEV` local y ruta controlada hacia `TEST`
 - [ ] Completar y validar `Dockerfile` (`python:3.12-slim`, `linux/amd64`) y `infra/docker-compose.dev.yml` contra red `DEV` local (`mazda-posventa-agent` o Postgres semilla).
