@@ -10,15 +10,15 @@ Construir y validar un **Agente Ambiental de Supervisión Operativa y Escalamien
 ### Fase 0 — Preparación del repositorio, entorno y control de versiones
 - [x] Definir repositorio independiente (`https://github.com/rodolfo010385ia/mazda-posventa-langgraph.git`) y estructura modular base.
 - [x] Crear `AGENTS.md`, `Memory.md`, `.gitignore`, `.env.example`, `README.md` y bitácoras iniciales.
-- [x] Inicializar/verificar `git` local vinculado a `origin` y realizar commit inicial limpio en `main` (sin secretos).
-- [ ] Instalar Python `3.12` en macOS Intel (`x86_64`) y crear `.venv` dedicado (evitando Python `3.15.2`).
-- [ ] Verificar acceso a `npx` / `@modelcontextprotocol/server-postgres` (fijar versión exacta).
+- [x] Inicializar/verificar `git` local vinculado a `origin` y realizar commit inicial limpio en `main` (`1a3fd10`, publicado en `origin/main`, sin secretos).
+- [ ] Instalar Python `3.12` en macOS Intel (`x86_64`) y crear `.venv` dedicado para `python -m pip install -r requirements.txt` (Docker `python:3.12-slim` ya disponible con Docker Desktop activo).
+- [x] Verificar acceso a `npx` / `@modelcontextprotocol/server-postgres` (fijada versión exacta `@modelcontextprotocol/server-postgres@0.6.2`).
 
 ### Fase 1 — Alcance, diseño del grafo y contrato con `mazda-posventa-agent`
-- [ ] Formalizar en `docs/arquitectura/` las 3 tareas verificables, exclusiones, requisitos funcionales/no funcionales y lista de acciones HITL.
-- [ ] Diseñar y validar el esquema mínimo `MazdaAgentState` (`TypedDict` + `add_messages`), nodos, rutinas (`auditoria` vs. `escalamiento`), `interrupt()` y condición de paro (`END` + `recursion_limit=8`).
-- [ ] Aplicar `DCR-001` en el repo hermano `mazda-posventa-agent` (rama `feature/mcp-readonly-role`, solo `DEV` local) para crear el rol PostgreSQL de privilegios mínimos `SELECT`.
-- [ ] Definir el seed sintético portable opcional para que cualquier evaluador pueda ejecutar el `README.md` desde cero sin depender de toda la pila Docker de Unidad 3.
+- [x] Formalizar en `docs/arquitectura/DISENO_FASE1.md` las 3 tareas verificables, exclusiones, requisitos funcionales/no funcionales y lista de acciones HITL.
+- [x] Diseñar y validar el esquema mínimo `MazdaAgentState` (`TypedDict` + `add_messages`), las 4 herramientas, nodos, rutinas (`auditoria` vs. `escalamiento`), `interrupt()` y condición de paro (`END` + `recursion_limit=8`).
+- [ ] Aplicar `DCR-001` en el repo hermano `mazda-posventa-agent` (rama `feature/mcp-readonly-role`, solo `DEV` local `127.0.0.1:54322`) para crear el rol PostgreSQL de privilegios mínimos `SELECT`.
+- [x] Definir en `docs/arquitectura/DISENO_FASE1.md` el contrato del seed sintético portable (`--profile standalone`, puerto `127.0.0.1:54332`) para que cualquier evaluador ejecute el `README.md` desde cero.
 
 ### Fase 2 — Implementación modular del agente (`src/agent/` y `main.py`)
 - [ ] `config/`: `settings.py` (Pydantic Settings desde `.env`) y `llm.py` (fábrica `Gemini Flash` gratuita / respaldo `Groq`, `temperature=0`).

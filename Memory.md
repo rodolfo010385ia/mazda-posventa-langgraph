@@ -1,19 +1,21 @@
 # Memory.md — Relevo compartido (`mazda-posventa-langgraph`)
 
-## Estado vigente: 2026-12-09 (Arranque y commit base en `main`)
-- **Repositorio y Git:** `git init -b main` ejecutado localmente; remoto `origin` vinculado a `https://github.com/rodolfo010385ia/mazda-posventa-langgraph.git`; estructura inicial consolidada en el commit base de `main` (pendiente `git push -u origin main` y creación inmediata de rama de trabajo, sin más commits directos en `main`).
-- **Propósito:** Agente Ambiental de Supervisión Operativa y Escalamiento Posventa en Python (**LangGraph + MCP + LangSmith**), complemento del ecosistema `mazda-posventa-agent`.
-- **Estado del código (`implementado` vs `pendiente`):**
-  - **Implementado:** gobernanza (`AGENTS.md`, `Memory.md`), bitácoras (`docs/`), plantillas (`README.md`, `.gitignore`, `.env.example`, `requirements.txt`, `Dockerfile`, `infra/docker-compose.dev.yml`) y paquetes vacíos (`src/agent/*`, `tests/`, `main.py` CLI base).
-  - **Pendiente:** `.venv` con Python `3.12`, `.env` local, documentos de Fase 1 (`docs/arquitectura/`), lógica en `src/agent/` y suite `pytest`.
-- **Comprobado en el host (`macOS 26.7.3` Intel `x86_64`, 2026-12-09):**
-  - `python3` global es `3.15.2` (Homebrew). No existen `python3.11`, `python3.12`, `pyenv` ni `uv`.
-  - Hallazgo clave de Homebrew en macOS 26 Intel: `brew info python@3.12` (y `python@3.11`, `uv`) reporta `bottle: false` (`Installs from source: yes`), por lo que `brew install python@3.12` compilaría `openssl@3`, `sqlite`, `xz` y CPython desde código fuente.
-  - Ruta más limpia recomendada para Python `3.12` (`x86_64`): binario oficial precompilado de `uv` (`x86_64-apple-darwin`) + `uv python install 3.12` (`python-build-standalone`) + `uv venv --python 3.12 --seed .venv` (o `.pkg` oficial universal2 de `python.org`).
-  - Disponibles `node v24.21.0`, `npx 11.19.0` y CLI `docker 29.9.3` (daemon de Docker Desktop apagado actualmente).
-- **Estado de `DEV` / `TEST` y `mazda-posventa-agent`:**
-  - `DEV`: sin servicios conectados aún desde este repo; pendiente `DCR-001` en `mazda-posventa-agent` (`main` en `f50d5fe`, rama `feature/mcp-readonly-role` solo en `DEV` local) o Postgres semilla `--profile standalone`.
-  - `TEST`: congelado en `4396ce6` en `mazda-posventa-agent` (intocable sin autorización explícita).
+## Estado vigente: 2026-12-09 (Fase 1 documentada en rama `docs/fase1-arquitectura`)
+- **Rama y Git:** `main` publicado en `origin/main` en `1a3fd10` (usando `gh auth git-credential` local con la cuenta activa `rodolfo010385ia`). Trabajo actual en rama `docs/fase1-arquitectura`.
+- **Implementado en esta rama:**
+  - `docs/arquitectura/DISENO_FASE1.md`: 3 tareas verificables, exclusiones, RF/RNF, matriz HITL, `MazdaAgentState`, contratos Pydantic v2 de **4 herramientas** (`query` MCP, `consultar_estado_operativo_api`, `evaluar_salud_taller`, `enviar_alerta_escalamiento` con `interrupt()`), diagrama Mermaid del `StateGraph` (`recursion_limit=8`) y contrato dual `DEV` (`54322` vía `DCR-001` vs. `54332` `standalone`).
+  - `.env.example`: fijado `@modelcontextprotocol/server-postgres@0.6.2`.
+  - Actualizados `docs/DECISIONES_TECNICAS.md` (#7 y #8), `docs/ROADMAP.md` y `docs/PROJECT_STATUS.md`.
+- **Comprobado en el host (`macOS 26.7.3` Intel `x86_64`):**
+  - `git push -u origin main` exitoso (`1a3fd10 -> origin/main`).
+  - Docker Desktop encendido y verificado: `Docker 29.9.3 / 29.10.1`, `Docker Compose v5.8.1`.
+  - Contenedor `supabase_db_mazda-posventa-agent` (`DEV` `127.0.0.1:54322`) activo y `healthy` (también corren contenedores `TEST` en `56322`/`5679`, estrictamente intocables).
+  - `npm view @modelcontextprotocol/server-postgres version` -> `0.6.2`.
+  - En host fuera de Docker solo existe `/usr/local/bin/python3` (`3.15.2`, sin comando `python`); dentro de Docker `python:3.12-slim` ya permite `python -m pip install -r requirements.txt`, y para `.venv` local falta instalar un binario Python `3.12` (`x86_64`).
+- **Pendiente / Bloqueos:**
+  - Fusionar `docs/fase1-arquitectura` vía PR a `main`.
+  - Habilitar binario local Python `3.12` (si se desea `.venv` en host además del contenedor Docker `python:3.12-slim`) y fijar `requirements.txt` (`==`) al arrancar Fase 2.
+  - Aplicar `DCR-001` desde el workspace hermano `mazda-posventa-agent` (solo en `DEV` `54322`) antes de conectar MCP a Supabase `DEV`.
 - **Siguiente paso concreto:**
-  1. Confirmar con el usuario `git push -u origin main` (si el remoto está vacío) y la ruta elegida para instalar Python `3.12` (`uv` precompilado vs `.pkg` / `brew`).
-  2. Tras aprobación del plan de Fase 1, crear rama `docs/fase1-arquitectura` (o `feature/fase1-diseno`) desde `main` para documentar alcance, `MazdaAgentState`, 3 herramientas, flujo del grafo y seed sintético portable.
+  1. Subir rama `docs/fase1-arquitectura` / abrir PR a `main` tras validación del usuario.
+  2. Abrir rama `feature/fase2-core-agent` para fijar `requirements.txt` con `python -m pip install -r requirements.txt` (sobre Python `3.12`) e implementar `src/agent/` y `main.py`.
