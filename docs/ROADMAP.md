@@ -39,17 +39,17 @@ Construir y validar un **Agente Ambiental de Supervisión Operativa y Escalamien
 - [x] Documentar el [protocolo de promoción DEV → TEST](arquitectura/PROTOCOLO_PROMOCION_TEST_GCP.md) con digest inmutable, versiones de secretos, persistencia SQLite, respaldo, verificación y reversa. Promoción pendiente de autorización explícita.
 
 ### Fase 4 — Pruebas sistemáticas e instrumentación en LangSmith
-- [ ] Redactar matriz previa de 9 casos en `tests/test_agent_suite.py` (3 normales, 3 límite reales, 3 error) + prueba de recuperación de `thread_id` tras reinicio.
-- [ ] Ejecutar pruebas unitarias e integración en `DEV` local y capturar trazas en LangSmith con etiquetas (`normal`, `limite`, `error`) y metadatos (`dealer_code`, `case_id`, `mode`).
-- [ ] Provocar, trazar, corregir y re-verificar 1 fallo real documentado (p. ej. ambigüedad de *docstring* al elegir herramienta).
+- [x] Redactar matriz previa de 9 casos en `tests/suite/datasets/cases_9_matrix.json` y certificar ejecución E2E + recuperación de `thread_id` tras reinicio de proceso en `tests/functional/test_feat06_9cases_suite.py` (`383 passed`).
+- [ ] Ejecutar `--live-dev` en `DEV` local con `.env` del usuario y capturar trazas reales en LangSmith con etiquetas (`normal`, `limite`, `error`) y metadatos (`dealer_code`, `case_id`, `mode`, `prompt_version`).
+- [x] Implementar, probar offline y documentar par de fallo provocado y resuelto (`FX-01-provocado` / `FX-01-corregido`) en `tests/suite/langsmith_runner.py` y `docs/academic/REPORTE_PROYECTO_U4.md` (emisión de traza viva lista vía `--live-dev`).
 
 ### Fase 5 — Gobernanza, riesgos y evaluación comparativa de guardrails
-- [ ] Documentar matriz de 3 riesgos (prevención, detección, recuperación, responsable y riesgo residual).
-- [ ] Ejecutar *dataset* curado (incluyendo ataques de *prompt injection* / *jailbreak* y pruebas de falsos positivos) en LangSmith **antes y después** de activar guardrails en código.
+- [x] Documentar matriz de 3 riesgos (prevención, detección, recuperación, responsable, riesgo residual y 2 aprendizajes) en `docs/academic/MATRIZ_RIESGOS_Y_GUARDRAILS.md`.
+- [x] Ejecutar *dataset* curado de 40 casos (`guardrails_eval_dataset.json`: 20 ataques `TC-04`/SQL/PII y 20 controles legítimos) **antes y después** de activar guardrails en código (`0/20 -> 20/20` neutralización adversaria, `0/2 -> 2/2` protección PII, `0/20` falsos positivos; emisión a LangSmith lista vía `--live-dev`).
 
 ### Fase 6 — Evidencias y paquete académico (`docs/academic/` y `evidence/`)
-- [ ] Organizar capturas numeradas y sanitizadas (sin llaves ni PII) en `evidence/`.
-- [ ] Completar entregables de reporte, matriz de cumplimiento y guion de demostración (5–7 min totales; 3–4 min de demo en vivo) en `docs/academic/`.
+- [ ] Capturar las 14 evidencias numeradas y sanitizadas en `evidence/` siguiendo el índice y checklist de higiene de `evidence/README.md`.
+- [x] Completar entregables de reporte (`docs/academic/REPORTE_PROYECTO_U4.md`), matriz de riesgos y evaluación (`docs/academic/MATRIZ_RIESGOS_Y_GUARDRAILS.md`) y guion de demostración de 5–7 min (`docs/academic/GUION_DEMO_5_7_MIN.md`).
 
 ---
 

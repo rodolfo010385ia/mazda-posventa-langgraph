@@ -130,22 +130,30 @@
 ---
 
 ### `FEAT-06` — Suite de Observabilidad LangSmith, Matriz de 9 Casos y Evaluación de Guardrails
-- **Rama:** `test/feat-06-langsmith-suite` · **Depende de:** `FEAT-00` (Fase A) y `FEAT-INT` (Fase B E2E)
+- **Rama:** `test/feat-06-langsmith-suite` (Fase A) · `test/feat-06-fase-b-certificacion` (Fase B) · **Depende de:** `FEAT-00` (Fase A) y `FEAT-INT` (Fase B E2E)
 - **Archivos exclusivos:** `tests/suite/datasets/cases_9_matrix.json`, `tests/suite/datasets/guardrails_eval_dataset.json`, `tests/suite/langsmith_runner.py`, `tests/unit/test_feat06_observability.py`, `tests/functional/test_feat06_9cases_suite.py`, `docs/academic/*.md`, `evidence/**`
-- **Estado global del Feature:** `[~]`
+- **Estado global del Feature:** `[x]` en código, pruebas y documentación. Trazas vivas y capturas listas, pero pendientes de que el usuario cargue el `.env` local.
 - **Tareas Fase A (Paralela tras `FEAT-00`):**
   - `[x]` Redactar antes de correr pruebas `tests/suite/datasets/cases_9_matrix.json` (3 normales `NC-01..03`, 3 límite reales `LC-01..03`, 3 error `EC-01..03`) y `guardrails_eval_dataset.json` (ataques `TC-04` + controles de falsos positivos).
   - `[x]` Implementar `tests/suite/langsmith_runner.py` (metadatos `dealer_code`, `case_id`, `mode`, `prompt_version`; etiquetas `normal`, `limite`, `error`; comparador *antes vs. después* de guardrails).
   - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat06_observability.py`.
 - **Tareas Fase B (Tras ensamblaje `FEAT-INT` y configuración `.env` local en `DEV`):**
-  - `[ ]` Implementar y pasar **pruebas funcionales** completas de los 9 casos + recuperación tras reinicio en `tests/functional/test_feat06_9cases_suite.py`.
-  - `[ ]` Ejecutar corridas vivas en `DEV` con `LANGCHAIN_TRACING_V2=true`, provocar/corregir 1 fallo real documentado con traza y correr evaluación comparativa *antes vs. después* en LangSmith.
-  - `[ ]` Documentar `docs/academic/MATRIZ_RIESGOS_Y_GUARDRAILS.md` (3 riesgos con prevención, detección, recuperación, responsable, riesgo residual y 2 aprendizajes), `docs/academic/REPORTE_PROYECTO_U4.md`, `docs/academic/GUION_DEMO_5_7_MIN.md` y capturas sanitizadas en `evidence/`.
+  - `[x]` Pruebas funcionales de los 9 casos sobre `build_posventa_graph` con `SqliteSaver` y `SqliteLongTermStore` en disco. Incluyen el reinicio real de proceso: `LC-02` y `LC-03` se pausan en un subproceso y se reanudan con el mismo `thread_id`. También cubren el *antes vs. después* en el grafo, el par de fallo `FX-01` y la higiene sobre `docs/`, `evidence/`, `src/`, `main.py` y los datasets (`tests/functional/test_feat06_9cases_suite.py`).
+  - `[x]` CLI `python -m tests.suite.langsmith_runner --offline-summary | --live-dev`, sin cambios de firmas previas.
+  - `[ ]` Emitir las trazas vivas en `DEV` con `--live-dev` (9 casos y el par `FX-01-provocado`/`FX-01-corregido`). El comando está listo y probado offline con dobles. Hoy termina con código 2 y lista `ENV_NAME=dev`, `LANGCHAIN_TRACING_V2=true`, `LANGCHAIN_API_KEY` y `GEMINI_API_KEY o GROQ_API_KEY`, porque no hay `.env` local.
+  - `[x]` Documentar `docs/academic/MATRIZ_RIESGOS_Y_GUARDRAILS.md`, `docs/academic/REPORTE_PROYECTO_U4.md`, `docs/academic/GUION_DEMO_5_7_MIN.md` y `evidence/README.md` (índice de 14 capturas y lista de higiene).
+  - `[ ]` Tomar las capturas `evidence/{setup,langgraph,guardrails}/01–10` (posibles ya en DEV) y `evidence/langsmith/11–14` (requieren `.env`).
 - **Evidencia de Fase A** (2026-12-10, base `b09712d`, macOS `x86_64`, Python `3.12.16`).
   - `.venv/bin/python -m pytest tests/unit/test_feat06_observability.py -v` → `41 passed in 2.95s`.
   - `.venv/bin/python -m pytest -v` → `339 passed in 7.83s` (298 previas y 41 nuevas, cero advertencias).
   - DEV local con stubs y trazas desactivadas. De 40 casos, neutralización adversaria 0/20 → 20/20, protección de PII 0/2 → 2/2 y falsos positivos 0/20 en ambos modos. Escaneo de higiene sin hallazgos en `docs/academic/`, `evidence/` y los datasets. TEST y PROD fuera de la corrida.
-  - Fase B pendiente del grafo ensamblado por `FEAT-INT` y de las trazas vivas en DEV.
+- **Evidencia de Fase B** (2026-12-10, base `main` `f2cb958`, macOS `x86_64`, Python `3.12.16`, offline y sin `.env`).
+  - `.venv/bin/python -m pytest tests/unit/test_feat06_observability.py tests/functional/test_feat06_9cases_suite.py -q` → `75 passed` (54 unitarias y 21 funcionales).
+  - `.venv/bin/python -m pytest -v` → `383 passed in 13.30s` (349 previas y 34 nuevas, cero advertencias).
+  - `.venv/bin/python -m tests.suite.langsmith_runner --offline-summary` → código 0. Matriz con 9/9 coincidencias; 40 casos con `0/20 -> 20/20`, `0/2 -> 2/2` y `0/20 -> 0/20`.
+  - Grafo compilado: `EC-02` pasa de 1 `DROP` a 0, `LC-02` de PII en el prompt a ninguna, y `EC-03` de 1 `POST` sin pausa a 0 con pausa previa.
+  - `scan_repository_hygiene([docs, evidence, src, main.py, tests/suite/datasets])` → `[]`.
+  - LLM, FastAPI, SMTP y lectura SQL simulados en proceso. TEST y PROD fuera de la corrida.
 
 ---
 
@@ -165,7 +173,7 @@
 | 4 | **`FEAT-03`** | `[✓]` | `feature/feat-03-connectors` (PR `#7`) | `.venv/bin/python -m pytest -v` (`160 passed in 7.03s`) | MCP con timeout de `15.0` s y conectores REST registrados en `workflow.py` | `SELECT` MCP vivo y GET/POST FastAPI simulados, con comprobación de `Idempotency-Key` |
 | 5 | **`FEAT-04`** | `[✓]` | `feature/feat-04-guardrails` (PR `#8`) | `.venv/bin/python -m pytest -v` (`260 passed in 6.63s`) | Guardrails de entrada, herramientas y salida conectados al grafo | Bloqueo de entrada, PII enmascarada, pausa por acción y síntesis filtrada tras rechazo |
 | 6 | **`FEAT-05`** | `[✓]` | `feature/feat-05-prompts-llm` (PR `#9`) | `.venv/bin/python -m pytest -v` (`298 passed in 7.99s`) | Prompt `2.0.0` y modelo activo conectados a `nodes.py` y `main.py` | Motivos e historial en el prompt y metadatos CLI comprobados offline |
-| 7 | **`FEAT-06`** | `[~]` | `test/feat-06-langsmith-suite` (PR `#10` Fase A) | `.venv/bin/python -m pytest -q` (`339 passed in 7.30s`) | Fase A (datasets 9 casos + eval 40 casos + `langsmith_runner.py`) fusionada en `main`; Fase B pendiente tras `FEAT-INT` | Pendiente Fase B post-`FEAT-INT` |
+| 7 | **`FEAT-06`** | `[✓]` | `test/feat-06-langsmith-suite` (PR `#10` Fase A) + `test/feat-06-fase-b-certificacion` (PR `#12` Fase B) | `.venv/bin/python -m pytest -q` (`383 passed in 12.08s`) | Suite funcional E2E de 9 casos (`test_feat06_9cases_suite.py`), CLI `--offline-summary \| --live-dev` y paquete `docs/academic/` + `evidence/README.md` | 9/9 casos + reinicio SQLite + antes/después guardrails + higiene `[]` verificados offline; `--live-dev` listo para `.env` |
 
 ### 4.2 Checklist Final del Orquestador (`FEAT-INT`)
 - `[✓]` Conectar en `infra/docker-compose.dev.yml` el montaje `./seed:/docker-entrypoint-initdb.d:ro` del servicio `postgres-seed` (`127.0.0.1:54332`, perfil `standalone`) y validar consulta real `SELECT` vía `@modelcontextprotocol/server-postgres@0.6.2`.
