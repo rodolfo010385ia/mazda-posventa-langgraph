@@ -122,3 +122,24 @@
 
 **Siguiente paso concreto:**
 1. Integrar `docs/arquitectura-multi-dev-features` en `main` vía PR (cuando el usuario lo indique) y lanzar primero **`FEAT-00`** para congelar contratos antes de delegar en paralelo **`FEAT-01`..`FEAT-05`** y **`FEAT-06` (Fase A)**.
+
+---
+
+### 2026-12-10 — Auditoría e integración de `FEAT-00` (Contratos congelados en `main`)
+
+**Objetivo:** Auditar la entrega de `FEAT-00` (`feature/feat-00-contracts`, base `854f775`), endurecer los metadatos de salida en `IdempotentFastApiActionOutput` y la recolección estándar de `pytest.ini` para pares `unit`/`functional`, e integrar en `main` vía PR `#4`.
+
+**Implementado y auditado:**
+- Contratos congelados: `src/agent/graph/state.py` (`MazdaAgentState` con slots `NotRequired`), `src/agent/tools/schemas.py` (`ServiceCodeLiteral` `S1`–`S12`, `CatalogEvaluationInput/Output`, `IdempotentFastApiActionInput/Output`), `src/agent/config/settings.py` y `.env.example`.
+- Infraestructura de pruebas del integrador: `pytest.ini` (`--import-mode=importlib`, `asyncio_default_fixture_loop_scope = function`), `tests/unit/__init__.py`, `tests/functional/__init__.py`, actualización de `Dockerfile` (`COPY pytest.ini`) y suites `tests/unit/test_feat00_contracts.py` + `tests/functional/test_feat00_contracts.py`.
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `.venv/bin/python -m pytest -v` -> `70 passed in 2.90s` (50 unitarias, 13 funcionales, 7 regresión Fase 2; 0 advertencias).
+- Escaneo de vocabulario académico en `src/`, `.env.example` y `pytest.ini` -> `0` coincidencias.
+
+**No ejecutado / Estado de `DEV` y `TEST`:**
+- `TEST` (`56322`, `5679`, Google Cloud): intacto y bloqueado bajo `ENV_NAME=dev`.
+- `DEV` vivo: sin conexiones externas en esta tarea de contratos.
+
+**Siguiente paso concreto:**
+1. Ejecutar **`FEAT-01`** (`feature/feat-01-sqlite-memory`) sobre el nuevo `HEAD` de `main`.

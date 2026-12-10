@@ -1,4 +1,4 @@
-"""Esquemas Pydantic v2 estrictos para las 4 herramientas del agente operativo."""
+"""Contratos Pydantic v2 estrictos para las herramientas del agente operativo."""
 
 from __future__ import annotations
 
@@ -90,3 +90,75 @@ class EscalationAlertInput(BaseModel):
         ..., min_length=10, max_length=400, description="Acción operativa sugerida al coordinador."
     )
     channel: Literal["smtp", "slack"] = Field(default="smtp", description="Canal externo de notificación.")
+
+
+ServiceCodeLiteral = Literal["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12"]
+
+
+class CatalogEvaluationInput(BaseModel):
+    """Datos para consultar las reglas del catálogo preventivo."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    dealer_code: str = Field(default="SYN-064", pattern=DEALER_CODE_REGEX)
+    service_code: ServiceCodeLiteral
+    reported_symptom: str | None = Field(default=None, max_length=300)
+    requested_extra_minutes: int = Field(default=0, ge=0, le=600)
+    current_occupancy_pct: float | None = Field(default=None, ge=0.0, le=200.0)
+
+
+class CatalogEvaluationOutput(BaseModel):
+    """Referencias preventivas y criterios de escalamiento del servicio."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    dealer_code: str = Field(pattern=DEALER_CODE_REGEX)
+    service_code: ServiceCodeLiteral
+    service_name: str
+    estimated_minutes: int
+    reference_price_mxn: float
+    express_45m_eligible: bool
+    exceeds_120m_limit: bool
+    critical_safety_flag: bool
+    proactive_campaign_candidate: bool
+    requires_human_approval: bool
+    hitl_reasons: list[str]
+    operational_guidance: str
+    non_binding_disclaimer: str
+
+
+class IdempotentFastApiActionInput(BaseModel):
+    """Datos de la acción operativa supervisada que se registra por FastAPI."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    action_type: Literal["operational_escalation", "proactive_suboccupancy_campaign"]
+    dealer_code: str = Field(pattern=DEALER_CODE_REGEX)
+    case_id: str
+    summary: str
+    recommended_action: str
+
+
+class IdempotentFastApiActionOutput(IdempotentFastApiActionInput):
+    """Resultado tipado de la acción operativa supervisada registrada por FastAPI."""
+
+    idempotency_key: str = Field(
+        default="",
+        description="Clave SHA-256 determinística enviada en el header Idempotency-Key (mzd-idem-...).",
+    )
+    accepted: bool = Field(
+        default=True,
+        description="True cuando el endpoint REST aceptó o registró la acción supervisada.",
+    )
+    http_status: int | None = Field(
+        default=200,
+        description="Código HTTP devuelto por FastAPI o None ante error de transporte/timeout.",
+    )
+    degraded: bool = Field(
+        default=False,
+        description="True cuando la operación cerró en degradación controlada (ej. HTTP 503 o timeout).",
+    )
+    detail: str = Field(
+        default="",
+        description="Mensaje técnico sanitizado sin PII sobre el resultado de la llamada REST.",
+    )

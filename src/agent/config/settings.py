@@ -74,6 +74,10 @@ class AgentSettings(BaseSettings):
     agent_store_db: str = Field(default="data/long_term_store.db")
     agent_recursion_limit: int = Field(default=8, ge=3, le=15)
 
+    # Umbral de escalamiento y política de evaluación de guardrails
+    hitl_max_duration_minutes: int = 120
+    guardrail_eval_bypass_forbidden_in_prod: bool = True
+
     @model_validator(mode="after")
     def validate_dev_isolation(self) -> AgentSettings:
         """Impide apuntar por accidente a endpoints remotos o puertos TEST cuando ENV_NAME=dev."""

@@ -30,17 +30,17 @@
 ### `FEAT-00` — Configuración Base, Variables de Entorno y Contratos Compartidos (`PREREQUISITO`)
 - **Rama:** `feature/feat-00-contracts`
 - **Archivos exclusivos:** `src/agent/config/settings.py`, `src/agent/graph/state.py`, `src/agent/tools/schemas.py`, `.env.example`, `tests/unit/test_feat00_contracts.py`, `tests/functional/test_feat00_contracts.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]` · Listo para auditoría de `FEAT-INT`
 - **Tareas:**
-  - `[ ]` Extender `MazdaAgentState` en `src/agent/graph/state.py` con slots `NotRequired` (`catalog_snapshot`, `hitl_trigger_reasons`, `prompt_version`) manteniendo 100 % retrocompatibilidad.
-  - `[ ]` Definir en `src/agent/tools/schemas.py` los contratos Pydantic v2 `ServiceCodeLiteral` (`S1`–`S12`), `CatalogEvaluationInput`, `CatalogEvaluationOutput`, `IdempotentFastApiActionInput` e `IdempotentFastApiActionOutput` con `extra="forbid"`.
-  - `[ ]` Extender `AgentSettings` en `src/agent/config/settings.py` y sincronizar `.env.example` preservando `validate_dev_isolation` (bloqueo de hosts remotos y puertos `TEST` `56321..56323`, `5679` en `ENV_NAME=dev`).
-  - `[ ]` Documentar docstrings, tipado estricto (`from __future__ import annotations`) y verificar cero términos académicos en `src/agent/`.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat00_contracts.py`.
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat00_contracts.py`.
-- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - `[x]` Extender `MazdaAgentState` con `catalog_snapshot`, `hitl_trigger_reasons` y `prompt_version` como `NotRequired`, conservando los 10 campos previos.
+  - `[x]` Definir `ServiceCodeLiteral` (`S1`–`S12`), `CatalogEvaluationInput`, `CatalogEvaluationOutput`, `IdempotentFastApiActionInput` e `IdempotentFastApiActionOutput` con `extra="forbid"`. Los dos modelos FastAPI comparten los cinco campos de la ficha técnica.
+  - `[x]` Extender `AgentSettings` y sincronizar `.env.example`. El validador `validate_dev_isolation` conserva el bloqueo de hosts remotos y puertos `TEST` `56321..56323` y `5679` en `DEV`.
+  - `[x]` Documentar y tipar los contratos. `state.py` evalúa `NotRequired` al definir el `TypedDict` para registrar sus claves opcionales en Python 3.12. La búsqueda de términos académicos en `src/agent/` y `.env.example` devolvió cero coincidencias.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat00_contracts.py`.
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat00_contracts.py`.
+- **Evidencia de la aduana `pytest`** (2026-12-10, macOS `x86_64`, Python `3.12.16`, base `854f775`).
+  - `.venv/bin/python -m pytest -v`
+  - `70 passed in 2.90s` (50 unitarias, 13 funcionales y 7 de regresión Fase 2; cero advertencias con `pytest.ini`).
 
 ---
 
@@ -155,7 +155,7 @@
 
 | Orden | Feature | Estado Cola | Rama / PR Recibido | Comando `pytest` Verificado por Integrador | Punto de Conexión en `nodes.py` / `workflow.py` / `main.py` | Verificación E2E Post-Ensamblaje |
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- |
-| 1 | **`FEAT-00`** | `[ ]` | `feature/feat-00-contracts` | `pytest tests/unit/test_feat00_contracts.py tests/functional/test_feat00_contracts.py -v` | `StateGraph(MazdaAgentState)` en `workflow.py` + `initial_input` en `main.py` | Pendiente |
+| 1 | **`FEAT-00`** | `[✓]` | `feature/feat-00-contracts` (PR `#4`) | `.venv/bin/python -m pytest -v` (`70 passed in 2.90s`) | Contratos congelados (`state.py`, `schemas.py`, `settings.py`, `pytest.ini`) en `main` | No-regresión verificada (`test_fase2_core.py` OK) |
 | 2 | **`FEAT-01`** | `[ ]` | `feature/feat-01-sqlite-memory` | `pytest tests/unit/test_feat01_memory.py tests/functional/test_feat01_memory.py -v` | `persistir_memoria` / `agente_supervisor` en `nodes.py` + volumen `infra/seed/` en `docker-compose.dev.yml` | Pendiente |
 | 3 | **`FEAT-02`** | `[ ]` | `feature/feat-02-catalog-rules` | `pytest tests/unit/test_feat02_catalog_rules.py tests/functional/test_feat02_catalog_rules.py -v` | Registro de `build_catalog_rules_tool()` + `build_health_evaluation_tool()` en `build_default_tools()` (`workflow.py`) | Pendiente |
 | 4 | **`FEAT-03`** | `[ ]` | `feature/feat-03-connectors` | `pytest tests/unit/test_feat03_connectors.py tests/functional/test_feat03_connectors.py -v` | Registro de `query`, `consultar_estado_operativo_api`, `registrar_accion_operativa_api` y `enviar_alerta_escalamiento` en `workflow.py` | Pendiente |

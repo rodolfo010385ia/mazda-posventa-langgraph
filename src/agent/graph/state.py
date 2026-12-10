@@ -1,8 +1,7 @@
 """Esquema mínimo de estado del grafo de supervisión operativa Posventa."""
 
-from __future__ import annotations
-
-from typing import Annotated, Any, Literal, TypedDict
+# Evaluar NotRequired al definir el TypedDict para identificar sus claves opcionales.
+from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
@@ -21,3 +20,6 @@ class MazdaAgentState(TypedDict):
     human_decision: Literal["approved", "rejected"] | None
     guardrail_blocked: bool
     guardrail_reason: str | None
+    catalog_snapshot: NotRequired[dict[str, Any] | None]
+    hitl_trigger_reasons: NotRequired[list[str]]
+    prompt_version: NotRequired[str]

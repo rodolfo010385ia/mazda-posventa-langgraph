@@ -1,7 +1,7 @@
 # Memory.md — Relevo compartido y Semáforo Multi-Agente (`mazda-posventa-langgraph`)
 
 ## 1. Cabecera Global de Sincronización (mantenida por Orquestador / Integrador)
-- **Fecha y rama base:** 2026-12-10 · `main` estable en `1341293` · Arquitectura paralela definida en rama `docs/arquitectura-multi-dev-features`.
+- **Fecha y rama base:** 2026-12-10 · `main` con contratos **`FEAT-00` congelados** (PR `#4` integrado sobre `854f775`).
 - **Entorno verificado:** `.venv` local en `Python 3.12.16` (`x86_64`) + imagen Docker `mazda-posventa-langgraph:dev` (`python:3.12-slim`, `linux/amd64`) con 73 paquetes fijados (`==`) en `requirements.txt`.
 - **Línea base comprobada en `main` (`1341293`):**
   - Núcleo Fase 2 operativo (`src/agent/` + `main.py` + `docs/architecture.mmd`).
@@ -17,7 +17,7 @@
 
 | Feature | Rama Asignada | Estado | Última Evidencia `pytest` / Notas de Contexto |
 | :--- | :--- | :---: | :--- |
-| **`FEAT-00`** | `feature/feat-00-contracts` | `[ ]` | Base v1 en `main`; falta extender contratos `S1`-`S12` / FastAPI idempotente y congelar. |
+| **`FEAT-00`** | `feature/feat-00-contracts` | `[✓]` | Contratos `MazdaAgentState`, `schemas.py` (`S1`-`S12` + FastAPI idempotente), `settings.py` y `pytest.ini` congelados en `main` (`70 passed in 2.90s`). |
 | **`FEAT-01`** | `feature/feat-01-sqlite-memory` | `[ ]` | Base SQLite WAL en `main`; falta bitácora HITL, dedup multi-tick y seed SQL `54332`. |
 | **`FEAT-02`** | `feature/feat-02-catalog-rules` | `[ ]` | `health_rules.py` v1 en `main`; falta `catalog_rules.py` (`S1`-`S12`, 45m, >120m, frenos/dir). |
 | **`FEAT-03`** | `feature/feat-03-connectors` | `[ ]` | MCP y API v1 en `main`; falta `fastapi_client.py` con `Idempotency-Key` y tests `MockTransport`. |
@@ -27,5 +27,5 @@
 | **`FEAT-INT`** | `feature/feat-int-orchestrator` | `[ ]` | Grafo v1 en `main`; espera `[x]` de `FEAT-00`..`FEAT-05` para ensamblar E2E y compose `54332`. |
 
 ## 3. Siguiente paso concreto
-1. Revisar e integrar `features.md`, `todo.md` y `AGENTS.md` en `main` vía PR.
-2. Ejecutar primero **`FEAT-00`** y fusionarlo en `main` para congelar `state.py` y `schemas.py`; enseguida lanzar en paralelo **`FEAT-01`..`FEAT-05`** (y Fase A de `FEAT-06`).
+1. **`FEAT-00` congelado en `main`**.
+2. Ejecutar **`FEAT-01`** en rama `feature/feat-01-sqlite-memory` (`sqlite_memory.py` bitácora HITL + dedup multi-tick + `infra/seed/*.sql` para `54332` + tests unit/functional).

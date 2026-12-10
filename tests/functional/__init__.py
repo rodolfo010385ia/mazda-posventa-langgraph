@@ -1,0 +1,1 @@
+"""Pruebas funcionales por feature."""

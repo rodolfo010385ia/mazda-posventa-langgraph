@@ -14,7 +14,7 @@ RUN apt-get update \
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
-COPY main.py ./
+COPY main.py pytest.ini ./
 COPY src/ ./src/
 COPY tests/ ./tests/
 
