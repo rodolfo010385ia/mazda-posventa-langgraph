@@ -31,3 +31,32 @@
 **Siguiente paso concreto:**
 1. Validar con el usuario el `push` del commit base en `main` y la instalación de Python `3.12` para `.venv`.
 2. Abrir la primera rama dedicada desde `main` (`docs/fase1-arquitectura` / `feature/fase1-diseno`) tras aprobar el plan de Fase 1 (`MazdaAgentState`, 3 herramientas, flujo del grafo y seed sintético).
+
+---
+
+### 2026-12-09 — Publicación de `main` en GitHub, verificación Docker y formalización de Fase 1
+
+**Objetivo:** Publicar el commit base `1a3fd10` en `origin/main`, verificar Docker Desktop activo y formalizar en rama dedicada `docs/fase1-arquitectura` el diseño completo de Fase 1 con 4 herramientas aprobadas por el usuario.
+
+**Rama y base:** `docs/fase1-arquitectura` creada desde `main` (`1a3fd10`).
+
+**Implementado (archivos creados/modificados):**
+- Creado `docs/arquitectura/DISENO_FASE1.md` con las 3 tareas verificables, exclusiones, RF/RNF, matriz HITL, esquema `MazdaAgentState`, contratos Pydantic v2 de las **4 herramientas** (`query` MCP, `consultar_estado_operativo_api`, `evaluar_salud_taller`, `enviar_alerta_escalamiento`), flujo `StateGraph` (`recursion_limit=8`) y contrato dual `DEV` (`54322`) / `standalone` (`54332`).
+- Actualizado `.env.example` fijando `MCP_POSTGRES_PACKAGE=@modelcontextprotocol/server-postgres@0.6.2`.
+- Actualizados `docs/DECISIONES_TECNICAS.md` (decisiones #7 y #8), `docs/ROADMAP.md` y `Memory.md`.
+
+**Comprobado con comandos reales:**
+- `gh auth status` -> cuenta activa `rodolfo010385ia`; configurado `credential.https://github.com.helper` local del repo hacia `/usr/local/bin/gh auth git-credential` y ejecutado `git push -u origin main` con éxito (`1a3fd10 -> origin/main`).
+- `docker version` / `docker compose version` -> `29.9.3 / 29.10.1` y `Docker Compose v5.8.1` operativos.
+- `docker ps` -> verificado `supabase_db_mazda-posventa-agent` (`DEV`) corriendo y `healthy` en `127.0.0.1:54322` (identificados también contenedores de `TEST` en `56322`/`5679`, mantenidos intactos y fuera de alcance).
+- `npm view @modelcontextprotocol/server-postgres version` -> `0.6.2`.
+- `/usr/local/Cellar/` -> confirmado que en macOS solo está instalado `python@3.15` (`3.15.2`) y no existe binario `python` fuera de un entorno virtual o contenedor.
+
+**No ejecutado / Pendiente:**
+- Aún no existe código en `src/agent/` ni paquetes fijados en `requirements.txt` (corresponde a Fase 2).
+- `DCR-001` sigue pendiente de aplicarse en el repositorio hermano `mazda-posventa-agent` (solo en `DEV` `127.0.0.1:54322`).
+- Si se desea `.venv` local en macOS (además del contenedor Docker `python:3.12-slim`), falta instalar un binario Python `3.12` (`x86_64`) antes de ejecutar `python -m pip install -r requirements.txt`.
+
+**Siguiente paso concreto:**
+1. Revisar `docs/arquitectura/DISENO_FASE1.md`, publicar rama `docs/fase1-arquitectura` y fusionar vía PR a `main`.
+2. Iniciar Fase 2 en rama `feature/fase2-core-agent` fijando versiones `==` en `requirements.txt` (con Python `3.12` + `python -m pip install -r requirements.txt`) e implementando `src/agent/`.

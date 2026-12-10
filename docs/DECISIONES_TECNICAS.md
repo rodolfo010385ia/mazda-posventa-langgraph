@@ -35,3 +35,14 @@
    - **Opción elegida:** Mantener el mismo protocolo de ambientes de `mazda-posventa-agent` (`DEV` local obligatorio; `TEST` solo lectura o promoción explícitamente autorizada con respaldo y plan de reversa).
    - **Alternativa descartada:** Probar directamente el cliente MCP o notificaciones contra `TEST`.
    - **Razón:** Protege los datos y demostraciones estables de `TEST` (`4396ce6`) ante iteraciones experimentales del agente.
+
+7. **Desglose explícito en 4 herramientas operativas (3 lecturas/cálculo + 1 acción HITL) (2026-12-09):**
+   - **Opción elegida:** Separar las capacidades del agente en 4 herramientas con contratos Pydantic v2 independientes (`query` MCP PostgreSQL `@modelcontextprotocol/server-postgres@0.6.2`, `consultar_estado_operativo_api` `GET` FastAPI `DEV`, `evaluar_salud_taller` determinística y `enviar_alerta_escalamiento` protegida por `interrupt()`).
+   - **Alternativa descartada:** Acoplar la consulta HTTP `GET` de FastAPI dentro de `evaluar_salud_taller` (3 herramientas).
+   - **Razón:** Mantiene `evaluar_salud_taller` como función pura 100 % determinística y fácil de probar en unit tests, aísla fallos de red/`503` en `consultar_estado_operativo_api` y mejora la observabilidad por herramienta en trazas de LangSmith.
+   - **Costo e impacto:** Añade un paso potencial de *tool call* al grafo, cubierto holgadamente por `recursion_limit=8`.
+
+8. **Instalación estándar con `python -m pip install -r requirements.txt` sobre Python `3.12` (2026-12-09):**
+   - **Opción elegida:** Conservar `requirements.txt` (versiones fijas `==`) e instalación vía `python -m pip install -r requirements.txt` tanto en el contenedor `python:3.12-slim` (Docker Desktop activo) como dentro de `.venv` local creado con binario Python `3.12` (`x86_64`).
+   - **Alternativa descartada:** Usar `python3` global del host (`3.15.2`) o migrar la gestión de paquetes del proyecto a un lockfile propietario distinto de `pip`.
+   - **Razón:** Mantiene el mismo flujo operativo probado por el usuario en proyectos previos mientras respeta la restricción de Python `3.11`/`3.12` para *wheels* binarios (`pydantic-core`, `grpcio`, `langgraph-checkpoint-sqlite`).
