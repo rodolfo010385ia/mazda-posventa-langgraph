@@ -194,3 +194,44 @@
 
 - **`DCR-001` (`docs/DB_CHANGE_REQUESTS.md`):** Pendiente aplicar migración del rol `mcp_readonly` en el repositorio hermano `mazda-posventa-agent` (exclusivamente en `DEV` `127.0.0.1:54322`) para pruebas integradas contra Supabase `DEV`. **Mitigación activa sin bloqueo:** usar `postgres-seed` (`127.0.0.1:54332`, `FEAT-01` + `FEAT-INT`) para desarrollo y validación reproducible desde `README.md`.
 - **Archivo `.env` local:** Pendiente configurar llaves locales (`GEMINI_API_KEY` / `GROQ_API_KEY` y `LANGCHAIN_API_KEY`) fuera de Git para la Fase B de `FEAT-06` (trazas vivas en LangSmith).
+
+
+---
+
+## 6. Backlog Ola v3 — Panel de Control Web HITL, Yahoo SMTP + Telegram y Laboratorio de Guardrails
+
+> **Referencia técnica obligatoria:** `docs/arquitectura/PROPUESTA_PANEL_CONTROL_HITL.md` (§1–§12).
+
+### `FEAT-07` — Contratos v3 del Panel, Guardrails Granulares y Configuración Yahoo SMTP / Telegram
+- **Rama:** `feature/feat-07-panel-contracts` · **Depende de:** `main` · **Estado global:** `[ ]`
+- **Archivos exclusivos:** `src/agent/control/__init__.py`, `src/agent/control/contracts.py`, `src/agent/config/settings.py`, `.env.example`, `pytest.ini`, `tests/unit/test_feat07_panel_contracts.py`, `tests/functional/test_feat07_panel_contracts.py`
+- **Tareas:**
+  - `[ ]` Implementar `GuardrailConfig`, `ExecutionProfile`, `CaseSpec`, `TickRequest`, `TimelineEvent`, `HumanDecisionRequest`, `AutopilotConfig`, modelos `DualChannelNotification*` y protocolos `GraphFactory` / `ToolFactory` en `src/agent/control/contracts.py`.
+  - `[ ]` Extender `AgentSettings` (`settings.py`) y `.env.example` (con `[REDACTED]`) para variables `PANEL_*`, `NOTIFY_*`, `TELEGRAM_*`, `SMTP_USE_SSL` (`465`) / `SMTP_TIMEOUT_SECONDS` y validador `validate_notification_isolation`, más marcador `live_e2e` en `pytest.ini`.
+  - `[ ]` Pasar `tests/unit/test_feat07_panel_contracts.py` y `tests/functional/test_feat07_panel_contracts.py` conservando las `383` pruebas base en verde.
+
+### `FEAT-08` — Laboratorio de Guardrails: Política de 5 Candados y *Sandbox Sinks*
+- **Rama:** `feature/feat-08-guardrail-lab` · **Depende de:** `FEAT-07` · **Estado global:** `[ ]`
+- **Archivos exclusivos:** `src/agent/guardrails/policy.py`, `src/agent/guardrails/tool_guard.py` *(sin tocar `frozenset`)*, `src/agent/guardrails/input_guard.py`, `src/agent/sandbox/{__init__,sinks,scripted}.py`, `tests/unit/test_feat08_guardrail_lab.py`, `tests/functional/test_feat08_guardrail_lab.py`
+- **Tareas:**
+  - `[ ]` Implementar los 5 candados en `policy.py`, `SandboxRecorder` + `build_sandbox_tools` + `ScriptedCaseModel` en `src/agent/sandbox/`, y soporte de `GuardrailConfig`, `hitl_preview`, `reviewer_note` y `preview_sha256` en `tool_guard.py`.
+  - `[ ]` Pasar pruebas unitarias y funcionales sin regresiones en `FEAT-04`.
+
+### `FEAT-09` — Notificación Dual Supervisada (`Yahoo SMTP 465/587` + `Telegram Bot API`)
+- **Rama:** `feature/feat-09-dual-notification` · **Depende de:** `FEAT-07` · **Estado global:** `[ ]`
+- **Archivos exclusivos:** `src/agent/tools/telegram_client.py`, `src/agent/tools/notifications.py`, `tests/unit/test_feat09_notifications.py`, `tests/functional/test_feat09_notifications.py`
+- **Tareas:**
+  - `[ ]` Implementar `TelegramBotClient` (redacción de token, sin `parse_mode`, `protect_content=true`, manejo `429`/`403`) y `notifications.py` (3 plantillas no comprometedoras, `render_preview` con `sha256`, `dispatch` idempotente con soporte Yahoo SMTP `465 SSL` y `587 STARTTLS`, *allowlists* y recibos con `[EMAIL_REDACTED]`).
+  - `[ ]` Pasar pruebas unitarias y funcionales (`smtplib` parcheado + `httpx.MockTransport`).
+
+### `FEAT-10` — Panel Web de Supervisión Operativa (`FastAPI + Jinja2 + HTMX + SSE`)
+- **Rama:** `feature/feat-10-control-panel` · **Depende de:** `FEAT-07` · **Estado global:** `[ ]`
+- **Archivos exclusivos:** `src/panel/**`, `tests/unit/test_feat10_panel.py`, `tests/functional/test_feat10_panel.py`
+- **Tareas:**
+  - `[ ]` Implementar `GraphRuntime`, `AutopilotScheduler` (`seed` + `matrix`), `ThreadInspector` (`build_timeline`), `GuardrailComparator` y rutas FastAPI/HTMX/SSE con CSRF, CSP y HTMX local en `src/panel/`.
+  - `[ ]` Pasar pruebas unitarias y funcionales con `TestClient`.
+
+### `FEAT-INT-2` — Ensamblaje Final Ola v3 y Suite E2E Realista (`live_e2e`)
+- **Rama:** `feature/feat-int-2-panel-assembly` · **Depende de:** `FEAT-08`, `FEAT-09`, `FEAT-10` · **Estado global:** `[ ]`
+- **Tareas:**
+  - `[ ]` Conectar `GuardrailConfig` por capa en `nodes.py`/`workflow.py`, registrar atómicamente `notificar_contacto_sintetico` (7.ª herramienta, `PROMPT_VERSION="2.1.0"`), fijar *pins* ligeros de `fastapi`/`jinja2` en `requirements.txt`, actualizar `Dockerfile`/`docker-compose.dev.yml` (`panel-dev`, sin `mailpit`) y certificar `test_panel_integrated.py` + `test_live_dev_e2e.py` (`@pytest.mark.live_e2e`).
