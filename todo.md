@@ -63,17 +63,17 @@
 ### `FEAT-02` — Motor Determinístico de Catálogo `S1`–`S12`, Regla 45 min y Salud de Taller
 - **Rama:** `feature/feat-02-catalog-rules` · **Depende de:** `FEAT-00` congelado
 - **Archivos exclusivos:** `src/agent/tools/catalog_rules.py`, `src/agent/tools/health_rules.py`, `tests/unit/test_feat02_catalog_rules.py`, `tests/functional/test_feat02_catalog_rules.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]`
 - **Tareas:**
-  - `[ ]` Implementar `src/agent/tools/catalog_rules.py` con catálogo preventivo tabular `S1`–`S12`, garantía express `<= 45 min`, escalamiento obligatorio por duración `> 120 min`, detección de síntomas en subsistemas críticos (`frenos` / `dirección`), candidato a campaña proactiva (`< 50 %`) y *disclaimer* explícito de no cotización correctiva vinculante.
-  - `[ ]` Exponer `build_catalog_rules_tool()` (`evaluar_reglas_catalogo_mazda`) con docstring nítido y sin solapamiento semántico frente a `evaluar_salud_taller`.
-  - `[ ]` Armonizar `src/agent/tools/health_rules.py` manteniendo compatibilidad hacia atrás con la firma `evaluate_workshop_health` y distinguiendo recomendación de campaña proactiva (`< 50 %`) vs. contingencia crítica (`>= 95 %`, `> 45 min`, `api_reachable=False`).
-  - `[ ]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat02_catalog_rules.py` (`S1`–`S12` completos y fronteras exactas `45/46`, `120/121`, `49.9%/50%`, `94.9%/95%`).
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat02_catalog_rules.py`.
+  - `[x]` Implementar `src/agent/tools/catalog_rules.py` con catálogo preventivo tabular `S1`–`S12`, garantía express `<= 45 min`, escalamiento obligatorio por duración `> 120 min`, detección de síntomas en subsistemas críticos (`frenos` / `dirección`), candidato a campaña proactiva (`< 50 %`) y *disclaimer* explícito de no cotización correctiva vinculante.
+  - `[x]` Exponer `build_catalog_rules_tool()` (`evaluar_reglas_catalogo_mazda`) con docstring nítido y sin solapamiento semántico frente a `evaluar_salud_taller`.
+  - `[x]` Armonizar `src/agent/tools/health_rules.py` manteniendo compatibilidad hacia atrás con la firma `evaluate_workshop_health` y distinguiendo recomendación de campaña proactiva (`< 50 %`) vs. contingencia crítica (`>= 95 %`, `> 45 min`, `api_reachable=False`).
+  - `[x]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat02_catalog_rules.py` (`S1`–`S12` completos y fronteras exactas `45/46`, `120/121`, `49.9%/50%`, `94.9%/95%`).
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat02_catalog_rules.py`.
 - **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - Comando ejecutado: `.venv/bin/python -m pytest -v` (`darwin`, Python `3.12.16`)
+  - Resultado obtenido: `124 passed in 6.00s` (36 de ellas de `FEAT-02`: 31 unitarias y 5 funcionales; sin regresión en `FEAT-00`, `FEAT-01` ni `test_fase2_core.py`).
 
 ---
 
@@ -157,7 +157,7 @@
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- |
 | 1 | **`FEAT-00`** | `[✓]` | `feature/feat-00-contracts` (PR `#4`) | `.venv/bin/python -m pytest -v` (`70 passed in 2.90s`) | Contratos congelados (`state.py`, `schemas.py`, `settings.py`, `pytest.ini`) en `main` | No-regresión verificada (`test_fase2_core.py` OK) |
 | 2 | **`FEAT-01`** | `[x]` | `feature/feat-01-sqlite-memory` (PR `#5`) | `.venv/bin/python -m pytest -v` (`88 passed in 5.58s`) | `sqlite_memory.py` + `infra/seed/` fusionados en `main`; pendiente cablear en `nodes.py` y `docker-compose.dev.yml` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
-| 3 | **`FEAT-02`** | `[ ]` | `feature/feat-02-catalog-rules` | `pytest tests/unit/test_feat02_catalog_rules.py tests/functional/test_feat02_catalog_rules.py -v` | Registro de `build_catalog_rules_tool()` + `build_health_evaluation_tool()` en `build_default_tools()` (`workflow.py`) | Pendiente |
+| 3 | **`FEAT-02`** | `[x]` | `feature/feat-02-catalog-rules` (PR `#6`) | `.venv/bin/python -m pytest -v` (`124 passed in 5.97s`) | `catalog_rules.py` + `health_rules.py` fusionados en `main`; pendiente registrar en `build_default_tools()` (`workflow.py`) en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 4 | **`FEAT-03`** | `[ ]` | `feature/feat-03-connectors` | `pytest tests/unit/test_feat03_connectors.py tests/functional/test_feat03_connectors.py -v` | Registro de `query`, `consultar_estado_operativo_api`, `registrar_accion_operativa_api` y `enviar_alerta_escalamiento` en `workflow.py` | Pendiente |
 | 5 | **`FEAT-04`** | `[ ]` | `feature/feat-04-guardrails` | `pytest tests/unit/test_feat04_guardrails.py tests/functional/test_feat04_guardrails.py -v` | `guardrail_entrada`, `GuardedToolNode` (`guarded_tools`) e `inspect_agent_output` en `nodes.py` / `workflow.py` | Pendiente |
 | 6 | **`FEAT-05`** | `[ ]` | `feature/feat-05-prompts-llm` | `pytest tests/unit/test_feat05_prompts_llm.py tests/functional/test_feat05_prompts_llm.py -v` | `build_supervisor_node` (`PROMPT_VERSION`) + `describe_active_model` en `metadata` de `main.py` | Pendiente |

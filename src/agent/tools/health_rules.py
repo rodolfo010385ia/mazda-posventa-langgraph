@@ -27,6 +27,7 @@ def evaluate_workshop_health(
     reasons: list[str] = []
     critical = False
     warning = False
+    underutilized = False
 
     if total_slots == 0:
         occupancy_pct = 0.0
@@ -54,8 +55,11 @@ def evaluate_workshop_health(
             )
         elif occupancy_pct < OCCUPANCY_UNDERUTILIZED_THRESHOLD:
             warning = True
+            underutilized = True
             reasons.append(
-                f"Subutilización de capacidad instalada: {occupancy_pct}% (< {OCCUPANCY_UNDERUTILIZED_THRESHOLD}%)."
+                f"Subutilización de capacidad instalada: {occupancy_pct}% (< {OCCUPANCY_UNDERUTILIZED_THRESHOLD}%). "
+                "Sucursal candidata a propuesta supervisada de campaña proactiva por subocupación, "
+                "sujeta a aprobación humana HITL antes de cualquier registro externo."
             )
 
     if critical_findings_count > 0:
@@ -81,14 +85,22 @@ def evaluate_workshop_health(
         status = "critico"
         requires_escalation = True
         recommended_action = (
-            "Escalar alerta operativa a coordinación de posventa para redistribuir carga de bahías "
-            "y atender incidencias críticas."
+            "Contingencia crítica: escalar alerta operativa a coordinación de posventa (previa "
+            "aprobación humana HITL) para redistribuir carga de bahías y atender incidencias críticas."
+        )
+    elif warning and underutilized:
+        status = "alerta"
+        requires_escalation = False
+        recommended_action = (
+            "Sucursal candidata a propuesta supervisada de campaña proactiva por subocupación (< 50%), "
+            "sujeta a aprobación humana HITL antes de cualquier registro o notificación externa."
         )
     elif warning:
         status = "alerta"
         requires_escalation = False
         recommended_action = (
-            "Monitorear evolución en el siguiente ciclo operativo y revisar balanceo de agenda sin escalar aún."
+            "Monitoreo preventivo alto: vigilar evolución en el siguiente ciclo operativo y revisar "
+            "balanceo de agenda sin escalar aún."
         )
     else:
         status = "normal"
@@ -111,13 +123,18 @@ def evaluate_workshop_health(
 
 
 def build_health_evaluation_tool() -> StructuredTool:
-    """Construye la herramienta LangChain evaluar_salud_taller."""
+    """Construye la herramienta LangChain evaluar_salud_taller desambiguada del catálogo S1-S12."""
     return StructuredTool.from_function(
         func=evaluate_workshop_health,
         name="evaluar_salud_taller",
         description=(
-            "Calcula determinísticamente el estado de salud operativa del taller (normal, alerta o critico) "
-            "a partir de slots totales, ocupados, hallazgos críticos, espera máxima en minutos y salud del API."
+            "Calcula determinísticamente el estado global de salud operativa del taller (normal, "
+            "alerta o critico) a partir de slots totales, ocupados, hallazgos críticos, espera "
+            "máxima en minutos (SLA 45 min) y disponibilidad del API, distinguiendo campaña "
+            "proactiva supervisada por subocupación (< 50%), monitoreo preventivo alto (85%-94.9%) "
+            "y contingencia crítica (>= 95% o incumplimiento SLA). Usar esta herramienta para el "
+            "estado global de la sucursal; para consultar reglas de servicios preventivos S1-S12, "
+            "garantía express de 45 min o síntomas en frenos/dirección usar evaluar_reglas_catalogo_mazda."
         ),
         args_schema=WorkshopHealthInput,
     )
