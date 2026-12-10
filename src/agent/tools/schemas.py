@@ -140,4 +140,25 @@ class IdempotentFastApiActionInput(BaseModel):
 
 
 class IdempotentFastApiActionOutput(IdempotentFastApiActionInput):
-    """Datos de la acción operativa supervisada registrada por FastAPI."""
+    """Resultado tipado de la acción operativa supervisada registrada por FastAPI."""
+
+    idempotency_key: str = Field(
+        default="",
+        description="Clave SHA-256 determinística enviada en el header Idempotency-Key (mzd-idem-...).",
+    )
+    accepted: bool = Field(
+        default=True,
+        description="True cuando el endpoint REST aceptó o registró la acción supervisada.",
+    )
+    http_status: int | None = Field(
+        default=200,
+        description="Código HTTP devuelto por FastAPI o None ante error de transporte/timeout.",
+    )
+    degraded: bool = Field(
+        default=False,
+        description="True cuando la operación cerró en degradación controlada (ej. HTTP 503 o timeout).",
+    )
+    detail: str = Field(
+        default="",
+        description="Mensaje técnico sanitizado sin PII sobre el resultado de la llamada REST.",
+    )

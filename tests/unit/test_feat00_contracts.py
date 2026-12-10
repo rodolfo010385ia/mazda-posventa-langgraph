@@ -139,3 +139,22 @@ def test_dev_rejects_external_domains(endpoint: str, url: str) -> None:
     urls[endpoint] = url
     with pytest.raises(ValidationError, match=f"Aislamiento DEV: {endpoint.upper()} apunta a un host no local"):
         AgentSettings(_env_file=None, env_name="dev", **urls)
+
+
+def test_idempotent_fastapi_output_includes_response_metadata() -> None:
+    output = IdempotentFastApiActionOutput(
+        action_type="operational_escalation",
+        dealer_code="SYN-064",
+        case_id="case-099",
+        summary="Saturación crítica en bahías.",
+        recommended_action="Habilitar bahía express de respaldo.",
+        idempotency_key="mzd-idem-abc123",
+        accepted=False,
+        http_status=503,
+        degraded=True,
+        detail="Servicio FastAPI temporalmente no disponible.",
+    )
+    assert output.idempotency_key == "mzd-idem-abc123"
+    assert output.accepted is False
+    assert output.http_status == 503
+    assert output.degraded is True

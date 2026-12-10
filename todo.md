@@ -39,9 +39,8 @@
   - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat00_contracts.py`.
   - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat00_contracts.py`.
 - **Evidencia de la aduana `pytest`** (2026-12-10, macOS `x86_64`, Python `3.12.16`, base `854f775`).
-  - `LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTEST_ADDOPTS=--import-mode=importlib .venv/bin/python -m pytest tests/unit/test_feat00_contracts.py tests/functional/test_feat00_contracts.py tests/test_fase2_core.py -v`
-  - `69 passed in 3.43s` (49 unitarias, 13 funcionales y 7 de regresión). `pytest-asyncio` emitió una advertencia por `asyncio_default_fixture_loop_scope`.
-  - El modo `importlib` permite recolectar los dos archivos del mismo nombre. Las pruebas locales usaron datos sintéticos, SQLite temporal y trazas desactivadas. Los puertos protegidos se comprobaron mediante validación de configuración. Quedaron pendientes las pruebas contra servicios `DEV` vivos. `TEST` y `PROD` quedaron fuera de la ejecución.
+  - `.venv/bin/python -m pytest -v`
+  - `70 passed in 2.90s` (50 unitarias, 13 funcionales y 7 de regresión Fase 2; cero advertencias con `pytest.ini`).
 
 ---
 
@@ -156,7 +155,7 @@
 
 | Orden | Feature | Estado Cola | Rama / PR Recibido | Comando `pytest` Verificado por Integrador | Punto de Conexión en `nodes.py` / `workflow.py` / `main.py` | Verificación E2E Post-Ensamblaje |
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- |
-| 1 | **`FEAT-00`** | `[ ]` | `feature/feat-00-contracts` | `pytest tests/unit/test_feat00_contracts.py tests/functional/test_feat00_contracts.py -v` | `StateGraph(MazdaAgentState)` en `workflow.py` + `initial_input` en `main.py` | Pendiente |
+| 1 | **`FEAT-00`** | `[✓]` | `feature/feat-00-contracts` (PR `#4`) | `.venv/bin/python -m pytest -v` (`70 passed in 2.90s`) | Contratos congelados (`state.py`, `schemas.py`, `settings.py`, `pytest.ini`) en `main` | No-regresión verificada (`test_fase2_core.py` OK) |
 | 2 | **`FEAT-01`** | `[ ]` | `feature/feat-01-sqlite-memory` | `pytest tests/unit/test_feat01_memory.py tests/functional/test_feat01_memory.py -v` | `persistir_memoria` / `agente_supervisor` en `nodes.py` + volumen `infra/seed/` en `docker-compose.dev.yml` | Pendiente |
 | 3 | **`FEAT-02`** | `[ ]` | `feature/feat-02-catalog-rules` | `pytest tests/unit/test_feat02_catalog_rules.py tests/functional/test_feat02_catalog_rules.py -v` | Registro de `build_catalog_rules_tool()` + `build_health_evaluation_tool()` en `build_default_tools()` (`workflow.py`) | Pendiente |
 | 4 | **`FEAT-03`** | `[ ]` | `feature/feat-03-connectors` | `pytest tests/unit/test_feat03_connectors.py tests/functional/test_feat03_connectors.py -v` | Registro de `query`, `consultar_estado_operativo_api`, `registrar_accion_operativa_api` y `enviar_alerta_escalamiento` en `workflow.py` | Pendiente |
