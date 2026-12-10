@@ -116,16 +116,16 @@
 ### `FEAT-05` — Prompts Operativos Versionados y Fábrica de Inferencia LLM
 - **Rama:** `feature/feat-05-prompts-llm` · **Depende de:** `FEAT-00` congelado
 - **Archivos exclusivos:** `src/agent/prompts/system_prompts.py`, `src/agent/config/llm.py`, `tests/unit/test_feat05_prompts_llm.py`, `tests/functional/test_feat05_prompts_llm.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]`
 - **Tareas:**
-  - `[ ]` Versionar `src/agent/prompts/system_prompts.py` (`PROMPT_VERSION = "2.0.0"`), incorporar `hitl_trigger_reasons` opcional y redactar reglas explícitas de desambiguación entre las herramientas operativas con **cero** términos académicos.
-  - `[ ]` Añadir `describe_active_model(settings)` en `src/agent/config/llm.py` para trazabilidad limpia de proveedor/modelo en LangSmith sin exponer llaves secretas.
-  - `[ ]` Completar docstrings y tipado estricto.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat05_prompts_llm.py`.
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat05_prompts_llm.py`.
+  - `[x]` Versionar `src/agent/prompts/system_prompts.py` (`PROMPT_VERSION = "2.0.0"`), incorporar `hitl_trigger_reasons` opcional, enmascaramiento PII sobre entradas dinámicas, memoria histórica dual (incidentes + auditoría HITL hasta 5 ítems) y reglas explícitas de desambiguación para las 6 herramientas operativas con **cero** términos académicos.
+  - `[x]` Añadir `describe_active_model(settings)` en `src/agent/config/llm.py` para trazabilidad limpia de proveedor/modelo en LangSmith sin exponer llaves secretas, preservando `build_chat_model(settings)` (`temperature=0.0`, `max_retries=2`, fallback Google <-> Groq).
+  - `[x]` Completar docstrings y tipado estricto.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat05_prompts_llm.py` (`31 passed`).
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat05_prompts_llm.py` (`7 passed`, sin llamadas de red reales).
 - **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - Comando ejecutado: `.venv/bin/python -m pytest tests/unit/test_feat05_prompts_llm.py tests/functional/test_feat05_prompts_llm.py -v` y `.venv/bin/python -m pytest -v` (`darwin x86_64`, `Python 3.12.16`)
+  - Resultado obtenido: `38 passed in 2.87s` en el feature (`31` unitarias + `7` funcionales) y `298 passed in 7.54s` en la suite completa (0 warnings, 0 regresiones, 0 coincidencias académicas en `grep`). Sin llamadas reales a APIs LLM ni LangSmith.
 
 ---
 
@@ -162,7 +162,7 @@
 | 3 | **`FEAT-02`** | `[x]` | `feature/feat-02-catalog-rules` (PR `#6`) | `.venv/bin/python -m pytest -v` (`124 passed in 5.97s`) | `catalog_rules.py` + `health_rules.py` fusionados en `main`; pendiente registrar en `build_default_tools()` (`workflow.py`) en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 4 | **`FEAT-03`** | `[x]` | `feature/feat-03-connectors` (PR `#7`) | `.venv/bin/python -m pytest -v` (`160 passed in 7.03s`) | `fastapi_client.py`, `external_ops.py` y `mcp_postgres.py` fusionados en `main`; pendiente registrar en `workflow.py` (`timeout_seconds=15.0` para MCP) en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 5 | **`FEAT-04`** | `[x]` | `feature/feat-04-guardrails` (PR `#8`) | `.venv/bin/python -m pytest -v` (`260 passed in 6.63s`) | `input_guard.py`, `tool_guard.py` (6 tools + 2 HITL + 4 triggers) y `output_guard.py` fusionados en `main`; pendiente conectar `inspect_agent_output` y las 6 tools en `nodes.py` / `workflow.py` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
-| 6 | **`FEAT-05`** | `[ ]` | `feature/feat-05-prompts-llm` | `pytest tests/unit/test_feat05_prompts_llm.py tests/functional/test_feat05_prompts_llm.py -v` | `build_supervisor_node` (`PROMPT_VERSION`) + `describe_active_model` en `metadata` de `main.py` | Pendiente |
+| 6 | **`FEAT-05`** | `[x]` | `feature/feat-05-prompts-llm` (PR `#9`) | `.venv/bin/python -m pytest -v` (`298 passed in 7.99s`) | `system_prompts.py` (`PROMPT_VERSION="2.0.0"`) y `llm.py` (`describe_active_model`) fusionados en `main`; pendiente conectar en `nodes.py` y `main.py` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 7 | **`FEAT-06`** | `[ ]` | `test/feat-06-langsmith-suite` | `pytest tests/unit/test_feat06_observability.py tests/functional/test_feat06_9cases_suite.py -v` | Certificación final sobre grafo integrado E2E + trazas LangSmith en `DEV` | Pendiente |
 
 ### 4.2 Checklist Final del Orquestador (`FEAT-INT`)
