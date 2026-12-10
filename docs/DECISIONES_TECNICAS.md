@@ -46,3 +46,8 @@
    - **Opción elegida:** Conservar `requirements.txt` (versiones fijas `==`) e instalación vía `python -m pip install -r requirements.txt` tanto en el contenedor `python:3.12-slim` (Docker Desktop activo) como dentro de `.venv` local creado con binario Python `3.12` (`x86_64`).
    - **Alternativa descartada:** Usar `python3` global del host (`3.15.2`) o migrar la gestión de paquetes del proyecto a un lockfile propietario distinto de `pip`.
    - **Razón:** Mantiene el mismo flujo operativo probado por el usuario en proyectos previos mientras respeta la restricción de Python `3.11`/`3.12` para *wheels* binarios (`pydantic-core`, `grpcio`, `langgraph-checkpoint-sqlite`).
+
+9. **Paridad `DEV` local (`x86_64`) <-> contenedor `linux/amd64` pensando en promoción futura a Google Cloud `TEST` (2026-12-09):**
+   - **Opción elegida:** Mantener simultáneamente `.venv` local con `cpython-3.12.16-macos-x86_64` para iteración rápida y `Dockerfile` `python:3.12-slim` (`linux/amd64`) con `.dockerignore` estricto, rutas SQLite parametrizables (`AGENT_CHECKPOINTS_DB` / `AGENT_STORE_DB`, adaptables a `/tmp/*.db` o volumen en Cloud Run), CLI no bloqueante compatible con Cloud Run Jobs y validador en código (`AgentSettings.validate_dev_isolation`) que bloquea URLs remotas y puertos `TEST` (`56322`/`5679`) mientras `ENV_NAME=dev`.
+   - **Alternativa descartada:** Desarrollar solo en macOS sin probar el contenedor `linux/amd64` hasta el final, o acoplar rutas fijas locales en el código.
+   - **Razón:** Garantiza que cuando el usuario autorice formalmente una promoción controlada `DEV -> TEST` en Google Cloud, la misma imagen validada en `DEV` corra sin cambios de código ni sorpresas de sistema de archivos efímero o arquitectura.
