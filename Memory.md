@@ -17,7 +17,7 @@
 
 | Feature | Rama Asignada | Estado | Última Evidencia `pytest` / Notas de Contexto |
 | :--- | :--- | :---: | :--- |
-| **`FEAT-00`** | `feature/feat-00-contracts` | `[ ]` | Base v1 en `main`; falta extender contratos `S1`-`S12` / FastAPI idempotente y congelar. |
+| **`FEAT-00`** | `feature/feat-00-contracts` | `[x]` | 2026-12-10 · Base `854f775` · Estado, esquemas, configuración y `.env.example` extendidos; pruebas unitarias y funcionales nuevas. `69 passed in 3.43s` en local con `importlib` (comando en `todo.md`). `DEV` vivo pendiente; `TEST` intacto. Siguiente paso: auditoría de `FEAT-INT`. |
 | **`FEAT-01`** | `feature/feat-01-sqlite-memory` | `[ ]` | Base SQLite WAL en `main`; falta bitácora HITL, dedup multi-tick y seed SQL `54332`. |
 | **`FEAT-02`** | `feature/feat-02-catalog-rules` | `[ ]` | `health_rules.py` v1 en `main`; falta `catalog_rules.py` (`S1`-`S12`, 45m, >120m, frenos/dir). |
 | **`FEAT-03`** | `feature/feat-03-connectors` | `[ ]` | MCP y API v1 en `main`; falta `fastapi_client.py` con `Idempotency-Key` y tests `MockTransport`. |

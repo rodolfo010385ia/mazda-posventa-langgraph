@@ -30,17 +30,18 @@
 ### `FEAT-00` — Configuración Base, Variables de Entorno y Contratos Compartidos (`PREREQUISITO`)
 - **Rama:** `feature/feat-00-contracts`
 - **Archivos exclusivos:** `src/agent/config/settings.py`, `src/agent/graph/state.py`, `src/agent/tools/schemas.py`, `.env.example`, `tests/unit/test_feat00_contracts.py`, `tests/functional/test_feat00_contracts.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]` · Listo para auditoría de `FEAT-INT`
 - **Tareas:**
-  - `[ ]` Extender `MazdaAgentState` en `src/agent/graph/state.py` con slots `NotRequired` (`catalog_snapshot`, `hitl_trigger_reasons`, `prompt_version`) manteniendo 100 % retrocompatibilidad.
-  - `[ ]` Definir en `src/agent/tools/schemas.py` los contratos Pydantic v2 `ServiceCodeLiteral` (`S1`–`S12`), `CatalogEvaluationInput`, `CatalogEvaluationOutput`, `IdempotentFastApiActionInput` e `IdempotentFastApiActionOutput` con `extra="forbid"`.
-  - `[ ]` Extender `AgentSettings` en `src/agent/config/settings.py` y sincronizar `.env.example` preservando `validate_dev_isolation` (bloqueo de hosts remotos y puertos `TEST` `56321..56323`, `5679` en `ENV_NAME=dev`).
-  - `[ ]` Documentar docstrings, tipado estricto (`from __future__ import annotations`) y verificar cero términos académicos en `src/agent/`.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat00_contracts.py`.
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat00_contracts.py`.
-- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - `[x]` Extender `MazdaAgentState` con `catalog_snapshot`, `hitl_trigger_reasons` y `prompt_version` como `NotRequired`, conservando los 10 campos previos.
+  - `[x]` Definir `ServiceCodeLiteral` (`S1`–`S12`), `CatalogEvaluationInput`, `CatalogEvaluationOutput`, `IdempotentFastApiActionInput` e `IdempotentFastApiActionOutput` con `extra="forbid"`. Los dos modelos FastAPI comparten los cinco campos de la ficha técnica.
+  - `[x]` Extender `AgentSettings` y sincronizar `.env.example`. El validador `validate_dev_isolation` conserva el bloqueo de hosts remotos y puertos `TEST` `56321..56323` y `5679` en `DEV`.
+  - `[x]` Documentar y tipar los contratos. `state.py` evalúa `NotRequired` al definir el `TypedDict` para registrar sus claves opcionales en Python 3.12. La búsqueda de términos académicos en `src/agent/` y `.env.example` devolvió cero coincidencias.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat00_contracts.py`.
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat00_contracts.py`.
+- **Evidencia de la aduana `pytest`** (2026-12-10, macOS `x86_64`, Python `3.12.16`, base `854f775`).
+  - `LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTEST_ADDOPTS=--import-mode=importlib .venv/bin/python -m pytest tests/unit/test_feat00_contracts.py tests/functional/test_feat00_contracts.py tests/test_fase2_core.py -v`
+  - `69 passed in 3.43s` (49 unitarias, 13 funcionales y 7 de regresión). `pytest-asyncio` emitió una advertencia por `asyncio_default_fixture_loop_scope`.
+  - El modo `importlib` permite recolectar los dos archivos del mismo nombre. Las pruebas locales usaron datos sintéticos, SQLite temporal y trazas desactivadas. Los puertos protegidos se comprobaron mediante validación de configuración. Quedaron pendientes las pruebas contra servicios `DEV` vivos. `TEST` y `PROD` quedaron fuera de la ejecución.
 
 ---
 
