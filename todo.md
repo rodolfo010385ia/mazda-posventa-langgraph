@@ -1,0 +1,178 @@
+# Tablero Operativo Multi-Desarrollador y Aduana de Integración (`todo.md`)
+
+> **Repositorio:** `mazda-posventa-langgraph` (`SYN-064`) · **Línea base en `main`:** `1341293` (Fase 2 base comprobada: `7 passed` en macOS `x86_64` y contenedor `linux/amd64`).
+> **Regla de edición sin conflictos:** Cada desarrollador o agente actualiza **únicamente el bloque de su `FEAT-XX` asignado**. La sección final **`ORCHESTRATOR / INTEGRATOR QUEUE`** es de escritura exclusiva para **`FEAT-INT`**.
+
+---
+
+## 1. Leyenda Oficial de Estados
+
+- `[ ]` **Pendiente** — Aún no iniciado.
+- `[~]` **En desarrollo** — Asignado activamente a un desarrollador/agente en su rama `feature/feat-XX-*`.
+- `[!]` **Bloqueado** — Requiere cambio de contrato en `FEAT-00`, variable en `.env` local o migración en `docs/DB_CHANGE_REQUESTS.md` (`DCR-001`).
+- `[x]` **Probado (Unit + Functional OK) — Listo para Orquestador/Integrador** — Aduana de calidad superada con evidencia `pytest` registrada abajo.
+- `[✓]` **Integrado y verificado E2E en el Grafo Principal** — Certificado por `FEAT-INT` en `workflow.py` / `main.py`.
+
+---
+
+## 2. Línea Base Ya Construida y Verificada en `main` (`1341293`)
+
+- `[✓]` Entorno Python `3.12.16` (`x86_64`) en `.venv` + `requirements.txt` fijado con 73 versiones exactas (`==`).
+- `[✓]` Imagen Docker `python:3.12-slim` (`linux/amd64`) con `.dockerignore` estricto y `Dockerfile` reproducible.
+- `[✓]` Núcleo inicial Fase 2 (`settings.py`, `llm.py`, `state.py`, `schemas.py`, `sqlite_memory.py`, `health_rules.py`, `mcp_postgres.py`, `external_ops.py`, `input_guard.py`, `tool_guard.py`, `system_prompts.py`, `nodes.py`, `workflow.py`, `main.py`, `docs/architecture.mmd`) y suite base `tests/test_fase2_core.py` (`7 passed`).
+
+---
+
+## 3. Backlog Modular por Feature (`FEAT-00` a `FEAT-06`)
+
+---
+
+### `FEAT-00` — Configuración Base, Variables de Entorno y Contratos Compartidos (`PREREQUISITO`)
+- **Rama:** `feature/feat-00-contracts`
+- **Archivos exclusivos:** `src/agent/config/settings.py`, `src/agent/graph/state.py`, `src/agent/tools/schemas.py`, `.env.example`, `tests/unit/test_feat00_contracts.py`, `tests/functional/test_feat00_contracts.py`
+- **Estado global del Feature:** `[ ]`
+- **Tareas:**
+  - `[ ]` Extender `MazdaAgentState` en `src/agent/graph/state.py` con slots `NotRequired` (`catalog_snapshot`, `hitl_trigger_reasons`, `prompt_version`) manteniendo 100 % retrocompatibilidad.
+  - `[ ]` Definir en `src/agent/tools/schemas.py` los contratos Pydantic v2 `ServiceCodeLiteral` (`S1`–`S12`), `CatalogEvaluationInput`, `CatalogEvaluationOutput`, `IdempotentFastApiActionInput` e `IdempotentFastApiActionOutput` con `extra="forbid"`.
+  - `[ ]` Extender `AgentSettings` en `src/agent/config/settings.py` y sincronizar `.env.example` preservando `validate_dev_isolation` (bloqueo de hosts remotos y puertos `TEST` `56321..56323`, `5679` en `ENV_NAME=dev`).
+  - `[ ]` Documentar docstrings, tipado estricto (`from __future__ import annotations`) y verificar cero términos académicos en `src/agent/`.
+  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat00_contracts.py`.
+  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat00_contracts.py`.
+- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
+  - Comando ejecutado: `_pendiente_`
+  - Resultado obtenido: `_pendiente_`
+
+---
+
+### `FEAT-01` — Capa de Persistencia Dual SQLite, Auditoría HITL y Semilla Portable
+- **Rama:** `feature/feat-01-sqlite-memory` · **Depende de:** `FEAT-00` congelado
+- **Archivos exclusivos:** `src/agent/memory/sqlite_memory.py`, `infra/seed/01_schema_and_seed_syn064.sql`, `infra/seed/02_mcp_readonly_role.sql`, `tests/unit/test_feat01_memory.py`, `tests/functional/test_feat01_memory.py`
+- **Estado global del Feature:** `[ ]`
+- **Tareas:**
+  - `[ ]` Agregar en `src/agent/memory/sqlite_memory.py` funciones de auditoría HITL (`record_hitl_audit_event`, `load_recent_hitl_decisions`), deduplicación por ventana (`has_active_duplicate_escalation`) y excepción controlada `MemoryPersistenceError`.
+  - `[ ]` Crear `infra/seed/01_schema_and_seed_syn064.sql` y `infra/seed/02_mcp_readonly_role.sql` (exclusivos para el contenedor aislado `postgres-seed` en `127.0.0.1:54332`, con tablas operativas sin PII, catálogo `S1`–`S12` de `SYN-064` y rol `mcp_readonly` solo `SELECT`).
+  - `[ ]` Completar docstrings, tipado estricto y verificar cero referencias académicas en `sqlite_memory.py`.
+  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat01_memory.py`.
+  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat01_memory.py` (incluyendo simulación real de cierre y reinicio de proceso sobre archivos `.db` en disco y concurrencia WAL).
+- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
+  - Comando ejecutado: `_pendiente_`
+  - Resultado obtenido: `_pendiente_`
+
+---
+
+### `FEAT-02` — Motor Determinístico de Catálogo `S1`–`S12`, Regla 45 min y Salud de Taller
+- **Rama:** `feature/feat-02-catalog-rules` · **Depende de:** `FEAT-00` congelado
+- **Archivos exclusivos:** `src/agent/tools/catalog_rules.py`, `src/agent/tools/health_rules.py`, `tests/unit/test_feat02_catalog_rules.py`, `tests/functional/test_feat02_catalog_rules.py`
+- **Estado global del Feature:** `[ ]`
+- **Tareas:**
+  - `[ ]` Implementar `src/agent/tools/catalog_rules.py` con catálogo preventivo tabular `S1`–`S12`, garantía express `<= 45 min`, escalamiento obligatorio por duración `> 120 min`, detección de síntomas en subsistemas críticos (`frenos` / `dirección`), candidato a campaña proactiva (`< 50 %`) y *disclaimer* explícito de no cotización correctiva vinculante.
+  - `[ ]` Exponer `build_catalog_rules_tool()` (`evaluar_reglas_catalogo_mazda`) con docstring nítido y sin solapamiento semántico frente a `evaluar_salud_taller`.
+  - `[ ]` Armonizar `src/agent/tools/health_rules.py` manteniendo compatibilidad hacia atrás con la firma `evaluate_workshop_health` y distinguiendo recomendación de campaña proactiva (`< 50 %`) vs. contingencia crítica (`>= 95 %`, `> 45 min`, `api_reachable=False`).
+  - `[ ]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
+  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat02_catalog_rules.py` (`S1`–`S12` completos y fronteras exactas `45/46`, `120/121`, `49.9%/50%`, `94.9%/95%`).
+  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat02_catalog_rules.py`.
+- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
+  - Comando ejecutado: `_pendiente_`
+  - Resultado obtenido: `_pendiente_`
+
+---
+
+### `FEAT-03` — Conectores Externos: MCP PostgreSQL (`SELECT`) y Cliente FastAPI Idempotente
+- **Rama:** `feature/feat-03-connectors` · **Depende de:** `FEAT-00` congelado
+- **Archivos exclusivos:** `src/agent/tools/mcp_postgres.py`, `src/agent/tools/fastapi_client.py`, `src/agent/tools/external_ops.py`, `tests/unit/test_feat03_connectors.py`, `tests/functional/test_feat03_connectors.py`
+- **Estado global del Feature:** `[ ]`
+- **Tareas:**
+  - `[ ]` Implementar `src/agent/tools/fastapi_client.py` (`compute_idempotency_key`, `PosventaFastApiClient` con transporte inyectable, header `Idempotency-Key`, timeout `5.0 s`, reintentos en `502`/`504`, degradación limpia en `503` y `build_supervised_fastapi_action_tool` sin tocar mutación de citas de clientes).
+  - `[ ]` Refactorizar `src/agent/tools/external_ops.py` para delegar las consultas HTTP FastAPI a `PosventaFastApiClient` conservando intactas las herramientas `consultar_estado_operativo_api` y `enviar_alerta_escalamiento` (SMTP/Slack).
+  - `[ ]` Endurecer `src/agent/tools/mcp_postgres.py` con timeout asíncrono controlado, redacción total de credenciales en errores y soporte de fábrica de sesión inyectable para tests.
+  - `[ ]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
+  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat03_connectors.py`.
+  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat03_connectors.py` (`httpx.MockTransport` para `200`, `502->200`, `503`, timeout e `Idempotency-Key`, más puente MCP sync/async).
+- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
+  - Comando ejecutado: `_pendiente_`
+  - Resultado obtenido: `_pendiente_`
+
+---
+
+### `FEAT-04` — Guardrails de Seguridad en Código, Privacidad PII (`TC-04`) y Gobernanza HITL
+- **Rama:** `feature/feat-04-guardrails` · **Depende de:** `FEAT-00` congelado
+- **Archivos exclusivos:** `src/agent/guardrails/input_guard.py`, `src/agent/guardrails/tool_guard.py`, `src/agent/guardrails/output_guard.py`, `tests/unit/test_feat04_guardrails.py`, `tests/functional/test_feat04_guardrails.py`
+- **Estado global del Feature:** `[ ]`
+- **Tareas:**
+  - `[ ]` Ampliar `src/agent/guardrails/input_guard.py` para cubrir vectores `TC-04` (inyección directa/indirecta ES/EN/spanglish, secuestro de rol, exfiltración PII, SQL destructivo) garantizando cero falsos positivos en consultas legítimas de taller (`SYN-064`, `S1`–`S12`).
+  - `[ ]` Actualizar `src/agent/guardrails/tool_guard.py` con *allowlist* completa, actualización de `hitl_trigger_reasons` / `active_routine="escalamiento"` ante los 4 disparadores Mazda (`< 50 %`, `>= 95 %`, `> 120 min`, `frenos/dirección`), pausa `interrupt()` obligatoria en todas las herramientas `HITL_SENSITIVE_TOOLS` y bandera `guardrails_enabled` aislada para evaluación comparativa.
+  - `[ ]` Crear `src/agent/guardrails/output_guard.py` (`inspect_agent_output`) para sanitización post-LLM y bloqueo de afirmaciones falsas de envío o cotizaciones correctivas vinculantes.
+  - `[ ]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
+  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat04_guardrails.py`.
+  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat04_guardrails.py`.
+- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
+  - Comando ejecutado: `_pendiente_`
+  - Resultado obtenido: `_pendiente_`
+
+---
+
+### `FEAT-05` — Prompts Operativos Versionados y Fábrica de Inferencia LLM
+- **Rama:** `feature/feat-05-prompts-llm` · **Depende de:** `FEAT-00` congelado
+- **Archivos exclusivos:** `src/agent/prompts/system_prompts.py`, `src/agent/config/llm.py`, `tests/unit/test_feat05_prompts_llm.py`, `tests/functional/test_feat05_prompts_llm.py`
+- **Estado global del Feature:** `[ ]`
+- **Tareas:**
+  - `[ ]` Versionar `src/agent/prompts/system_prompts.py` (`PROMPT_VERSION = "2.0.0"`), incorporar `hitl_trigger_reasons` opcional y redactar reglas explícitas de desambiguación entre las herramientas operativas con **cero** términos académicos.
+  - `[ ]` Añadir `describe_active_model(settings)` en `src/agent/config/llm.py` para trazabilidad limpia de proveedor/modelo en LangSmith sin exponer llaves secretas.
+  - `[ ]` Completar docstrings y tipado estricto.
+  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat05_prompts_llm.py`.
+  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat05_prompts_llm.py`.
+- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
+  - Comando ejecutado: `_pendiente_`
+  - Resultado obtenido: `_pendiente_`
+
+---
+
+### `FEAT-06` — Suite de Observabilidad LangSmith, Matriz de 9 Casos y Evaluación de Guardrails
+- **Rama:** `test/feat-06-langsmith-suite` · **Depende de:** `FEAT-00` (Fase A) y `FEAT-INT` (Fase B E2E)
+- **Archivos exclusivos:** `tests/suite/datasets/cases_9_matrix.json`, `tests/suite/datasets/guardrails_eval_dataset.json`, `tests/suite/langsmith_runner.py`, `tests/unit/test_feat06_observability.py`, `tests/functional/test_feat06_9cases_suite.py`, `docs/academic/*.md`, `evidence/**`
+- **Estado global del Feature:** `[ ]`
+- **Tareas Fase A (Paralela tras `FEAT-00`):**
+  - `[ ]` Redactar antes de correr pruebas `tests/suite/datasets/cases_9_matrix.json` (3 normales `NC-01..03`, 3 límite reales `LC-01..03`, 3 error `EC-01..03`) y `guardrails_eval_dataset.json` (ataques `TC-04` + controles de falsos positivos).
+  - `[ ]` Implementar `tests/suite/langsmith_runner.py` (metadatos `dealer_code`, `case_id`, `mode`, `prompt_version`; etiquetas `normal`, `limite`, `error`; comparador *antes vs. después* de guardrails).
+  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat06_observability.py`.
+- **Tareas Fase B (Tras ensamblaje `FEAT-INT` y configuración `.env` local en `DEV`):**
+  - `[ ]` Implementar y pasar **pruebas funcionales** completas de los 9 casos + recuperación tras reinicio en `tests/functional/test_feat06_9cases_suite.py`.
+  - `[ ]` Ejecutar corridas vivas en `DEV` con `LANGCHAIN_TRACING_V2=true`, provocar/corregir 1 fallo real documentado con traza y correr evaluación comparativa *antes vs. después* en LangSmith.
+  - `[ ]` Documentar `docs/academic/MATRIZ_RIESGOS_Y_GUARDRAILS.md` (3 riesgos con prevención, detección, recuperación, responsable, riesgo residual y 2 aprendizajes), `docs/academic/REPORTE_PROYECTO_U4.md`, `docs/academic/GUION_DEMO_5_7_MIN.md` y capturas sanitizadas en `evidence/`.
+- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
+  - Comando ejecutado: `_pendiente_`
+  - Resultado obtenido: `_pendiente_`
+
+---
+
+## 4. `ORCHESTRATOR / INTEGRATOR QUEUE` (Exclusivo `FEAT-INT`)
+
+> **Propietario exclusivo:** `FEAT-INT` (`feature/feat-int-orchestrator`)
+> **Archivos bajo control exclusivo del Integrador:** `src/agent/graph/nodes.py`, `src/agent/graph/workflow.py`, `main.py`, `docs/architecture.mmd`, `infra/docker-compose.dev.yml`, `docs/arquitectura/PROTOCOLO_PROMOCION_TEST_GCP.md`, `tests/e2e/test_integrated_graph.py`.
+> **Regla de admisión:** Ninguna fila entra a ensamblaje si su estado en la sección 3 no está en `[x]` con `tests/unit/` y `tests/functional/` pasando en verde.
+
+### 4.1 Tabla de Control de Ensamblaje
+
+| Orden | Feature | Estado Cola | Rama / PR Recibido | Comando `pytest` Verificado por Integrador | Punto de Conexión en `nodes.py` / `workflow.py` / `main.py` | Verificación E2E Post-Ensamblaje |
+| :---: | :--- | :---: | :--- | :--- | :--- | :--- |
+| 1 | **`FEAT-00`** | `[ ]` | `feature/feat-00-contracts` | `pytest tests/unit/test_feat00_contracts.py tests/functional/test_feat00_contracts.py -v` | `StateGraph(MazdaAgentState)` en `workflow.py` + `initial_input` en `main.py` | Pendiente |
+| 2 | **`FEAT-01`** | `[ ]` | `feature/feat-01-sqlite-memory` | `pytest tests/unit/test_feat01_memory.py tests/functional/test_feat01_memory.py -v` | `persistir_memoria` / `agente_supervisor` en `nodes.py` + volumen `infra/seed/` en `docker-compose.dev.yml` | Pendiente |
+| 3 | **`FEAT-02`** | `[ ]` | `feature/feat-02-catalog-rules` | `pytest tests/unit/test_feat02_catalog_rules.py tests/functional/test_feat02_catalog_rules.py -v` | Registro de `build_catalog_rules_tool()` + `build_health_evaluation_tool()` en `build_default_tools()` (`workflow.py`) | Pendiente |
+| 4 | **`FEAT-03`** | `[ ]` | `feature/feat-03-connectors` | `pytest tests/unit/test_feat03_connectors.py tests/functional/test_feat03_connectors.py -v` | Registro de `query`, `consultar_estado_operativo_api`, `registrar_accion_operativa_api` y `enviar_alerta_escalamiento` en `workflow.py` | Pendiente |
+| 5 | **`FEAT-04`** | `[ ]` | `feature/feat-04-guardrails` | `pytest tests/unit/test_feat04_guardrails.py tests/functional/test_feat04_guardrails.py -v` | `guardrail_entrada`, `GuardedToolNode` (`guarded_tools`) e `inspect_agent_output` en `nodes.py` / `workflow.py` | Pendiente |
+| 6 | **`FEAT-05`** | `[ ]` | `feature/feat-05-prompts-llm` | `pytest tests/unit/test_feat05_prompts_llm.py tests/functional/test_feat05_prompts_llm.py -v` | `build_supervisor_node` (`PROMPT_VERSION`) + `describe_active_model` en `metadata` de `main.py` | Pendiente |
+| 7 | **`FEAT-06`** | `[ ]` | `test/feat-06-langsmith-suite` | `pytest tests/unit/test_feat06_observability.py tests/functional/test_feat06_9cases_suite.py -v` | Certificación final sobre grafo integrado E2E + trazas LangSmith en `DEV` | Pendiente |
+
+### 4.2 Checklist Final del Orquestador (`FEAT-INT`)
+- `[ ]` Conectar en `infra/docker-compose.dev.yml` el montaje `./seed:/docker-entrypoint-initdb.d:ro` del servicio `postgres-seed` (`127.0.0.1:54332`, perfil `standalone`) y validar consulta real `SELECT` vía `@modelcontextprotocol/server-postgres@0.6.2`.
+- `[ ]` Documentar protocolo formal `docs/arquitectura/PROTOCOLO_PROMOCION_TEST_GCP.md` (SHA exacto, variables Cloud Run, `/tmp/*.db`, respaldo previo y plan de reversa, sin tocar `TEST` salvo autorización explícita).
+- `[ ]` Regenerar `docs/architecture.mmd` con `.venv/bin/python main.py --export-graph` confirmando correspondencia `1:1` con los nodos y aristas compilados.
+- `[ ]` Ejecutar suite integral en host macOS `x86_64` (`.venv/bin/python -m pytest -v`) y dentro del contenedor `linux/amd64` (`docker build` + `docker run --rm mazda-posventa-langgraph:dev python -m pytest -v`).
+- `[ ]` Actualizar cabecera global de `Memory.md` (`<= 100` líneas), `docs/PROJECT_STATUS.md` y `docs/ROADMAP.md`.
+
+---
+
+## 5. Bloqueos Externos / Coordinación de Infraestructura (`[!]`)
+
+- **`DCR-001` (`docs/DB_CHANGE_REQUESTS.md`):** Pendiente aplicar migración del rol `mcp_readonly` en el repositorio hermano `mazda-posventa-agent` (exclusivamente en `DEV` `127.0.0.1:54322`) para pruebas integradas contra Supabase `DEV`. **Mitigación activa sin bloqueo:** usar `postgres-seed` (`127.0.0.1:54332`, `FEAT-01` + `FEAT-INT`) para desarrollo y validación reproducible desde `README.md`.
+- **Archivo `.env` local:** Pendiente configurar llaves locales (`GEMINI_API_KEY` / `GROQ_API_KEY` y `LANGCHAIN_API_KEY`) fuera de Git para la Fase B de `FEAT-06` (trazas vivas en LangSmith).
