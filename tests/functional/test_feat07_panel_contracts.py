@@ -172,7 +172,11 @@ def test_temporary_env_loads_new_settings_and_creates_sandbox_directories(tmp_pa
 
 
 def test_live_e2e_is_excluded_by_default_and_explicitly_selectable(tmp_path):
-    probe = tmp_path / "test_marker_probe.py"
+    local_ini = tmp_path / "pytest.ini"
+    local_ini.write_text((_REPO_ROOT / "pytest.ini").read_text(encoding="utf-8"), encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    probe = tests_dir / "test_marker_probe.py"
     probe.write_text(
         "import pytest\n"
         "def test_offline_probe():\n    pass\n"
@@ -181,7 +185,18 @@ def test_live_e2e_is_excluded_by_default_and_explicitly_selectable(tmp_path):
         encoding="utf-8",
     )
     env = {key: value for key, value in os.environ.items() if key != "PYTEST_ADDOPTS"}
-    base = [sys.executable, "-m", "pytest", "-c", str(_REPO_ROOT / "pytest.ini"), "--collect-only", "-q", str(probe)]
+    base = [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-c",
+        str(local_ini),
+        "--rootdir",
+        str(tmp_path),
+        "--collect-only",
+        "-q",
+        str(probe),
+    ]
     for args, selected, excluded in (
         ([], "test_offline_probe", "test_live_probe"),
         (["-m", "live_e2e"], "test_live_probe", "test_offline_probe"),
