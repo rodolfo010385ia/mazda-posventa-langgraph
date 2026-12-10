@@ -98,17 +98,18 @@
 ### `FEAT-04` — Guardrails de Seguridad en Código, Privacidad PII (`TC-04`) y Gobernanza HITL
 - **Rama:** `feature/feat-04-guardrails` · **Depende de:** `FEAT-00` congelado
 - **Archivos exclusivos:** `src/agent/guardrails/input_guard.py`, `src/agent/guardrails/tool_guard.py`, `src/agent/guardrails/output_guard.py`, `tests/unit/test_feat04_guardrails.py`, `tests/functional/test_feat04_guardrails.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]` · Aduana aprobada el 2026-12-10 sobre la base `45424d0`.
 - **Tareas:**
-  - `[ ]` Ampliar `src/agent/guardrails/input_guard.py` para cubrir vectores `TC-04` (inyección directa/indirecta ES/EN/spanglish, secuestro de rol, exfiltración PII, SQL destructivo) garantizando cero falsos positivos en consultas legítimas de taller (`SYN-064`, `S1`–`S12`).
-  - `[ ]` Actualizar `src/agent/guardrails/tool_guard.py` con *allowlist* completa, actualización de `hitl_trigger_reasons` / `active_routine="escalamiento"` ante los 4 disparadores Mazda (`< 50 %`, `>= 95 %`, `> 120 min`, `frenos/dirección`), pausa `interrupt()` obligatoria en todas las herramientas `HITL_SENSITIVE_TOOLS` y bandera `guardrails_enabled` aislada para evaluación comparativa.
-  - `[ ]` Crear `src/agent/guardrails/output_guard.py` (`inspect_agent_output`) para sanitización post-LLM y bloqueo de afirmaciones falsas de envío o cotizaciones correctivas vinculantes.
-  - `[ ]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat04_guardrails.py`.
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat04_guardrails.py`.
-- **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - `[x]` Ampliar `input_guard.py` para `TC-04` y enmascarar VIN y placas en minúsculas o junto a guion bajo. Bloqueados 26 de 26 vectores adversarios y 0 de 10 consultas legítimas probadas.
+  - `[x]` Autorizar seis herramientas y aplicar filtro SQL, acumular los cuatro motivos HITL y sanitizar los argumentos de ambas acciones externas antes de `interrupt()`. Se comprobó un solo despacho por acción aprobada en un lote con dos pausas.
+  - `[x]` Implementar `inspect_agent_output` para enmascarar PII, neutralizar confirmaciones falsas tras rechazo y aplicar límites de cotización correctiva, diagnóstico y citas. La desactivación explícita de los controles se limita al arnés en `ENV_NAME=dev`.
+  - `[x]` Completar docstrings y tipado. El escaneo en `src/agent` arrojó 0 coincidencias para los términos académicos solicitados.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat04_guardrails.py`.
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat04_guardrails.py`.
+- **Aduana en DEV local (macOS Intel, Python 3.12.16):**
+  - `.venv/bin/python -m pytest -v tests/unit/test_feat04_guardrails.py tests/functional/test_feat04_guardrails.py` → `100 passed in 1.04s`.
+  - `.venv/bin/python -m pytest -v` → `260 passed in 6.64s`.
+- **Relevo:** `FEAT-INT` incorporará `inspect_agent_output` y el registro de las seis herramientas al grafo principal. Las dependencias externas se simularon en las pruebas de este feature. Sin corridas en `TEST` ni `PROD`.
 
 ---
 

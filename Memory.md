@@ -21,7 +21,7 @@
 | **`FEAT-01`** | `feature/feat-01-sqlite-memory` | `[x]` | Auditoría HITL, dedup multi-tick, `MemoryPersistenceError` y seed `54332` (`88 passed in 5.27s`). SQL sin ejecutar en PostgreSQL real. |
 | **`FEAT-02`** | `feature/feat-02-catalog-rules` | `[x]` | `catalog_rules.py` (`S1`-`S12`, 45m, >120m, frenos/dir, <50%/95%) y `health_rules.py` armonizado (`124 passed in 6.00s`, 36 de `FEAT-02`). |
 | **`FEAT-03`** | `feature/feat-03-connectors` | `[x]` | `fastapi_client.py` idempotente y MCP con timeout/redacción (`160 passed in 5.97s`, solo mocks). `FEAT-INT`: `registrar_accion_operativa_api` requiere allowlist **y** HITL en `tool_guard.py`. |
-| **`FEAT-04`** | `feature/feat-04-guardrails` | `[ ]` | Guardrails v1 en `main`; falta `TC-04` ampliado, 4 triggers HITL, `output_guard.py` y switch eval. |
+| **`FEAT-04`** | `feature/feat-04-guardrails` | `[x]` | 2026-12-10 · Base `45424d0`. TC-04, PII, seis herramientas, cuatro motivos HITL y guardrail de salida. DEV local simulado: `100 passed in 1.04s` del feature, `260 passed in 6.64s` en suite completa. Próximo: conexión al grafo por `FEAT-INT`. |
 | **`FEAT-05`** | `feature/feat-05-prompts-llm` | `[ ]` | Prompts/LLM v1 en `main`; falta `PROMPT_VERSION`, desambiguación de catálogo y `describe_active_model`. |
 | **`FEAT-06`** | `test/feat-06-langsmith-suite` | `[ ]` | Pendiente Fase A (datasets 9 casos + arnés) y Fase B (trazas LangSmith + antes/después + reporte). |
 | **`FEAT-INT`** | `feature/feat-int-orchestrator` | `[ ]` | Grafo v1 en `main`; espera `[x]` de `FEAT-00`..`FEAT-05` para ensamblar E2E y compose `54332`. |
