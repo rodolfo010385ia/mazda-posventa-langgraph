@@ -80,17 +80,18 @@
 ### `FEAT-03` — Conectores Externos: MCP PostgreSQL (`SELECT`) y Cliente FastAPI Idempotente
 - **Rama:** `feature/feat-03-connectors` · **Depende de:** `FEAT-00` congelado
 - **Archivos exclusivos:** `src/agent/tools/mcp_postgres.py`, `src/agent/tools/fastapi_client.py`, `src/agent/tools/external_ops.py`, `tests/unit/test_feat03_connectors.py`, `tests/functional/test_feat03_connectors.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]`
 - **Tareas:**
-  - `[ ]` Implementar `src/agent/tools/fastapi_client.py` (`compute_idempotency_key`, `PosventaFastApiClient` con transporte inyectable, header `Idempotency-Key`, timeout `5.0 s`, reintentos en `502`/`504`, degradación limpia en `503` y `build_supervised_fastapi_action_tool` sin tocar mutación de citas de clientes).
-  - `[ ]` Refactorizar `src/agent/tools/external_ops.py` para delegar las consultas HTTP FastAPI a `PosventaFastApiClient` conservando intactas las herramientas `consultar_estado_operativo_api` y `enviar_alerta_escalamiento` (SMTP/Slack).
-  - `[ ]` Endurecer `src/agent/tools/mcp_postgres.py` con timeout asíncrono controlado, redacción total de credenciales en errores y soporte de fábrica de sesión inyectable para tests.
-  - `[ ]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat03_connectors.py`.
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat03_connectors.py` (`httpx.MockTransport` para `200`, `502->200`, `503`, timeout e `Idempotency-Key`, más puente MCP sync/async).
+  - `[x]` Implementar `src/agent/tools/fastapi_client.py` (`compute_idempotency_key`, `PosventaFastApiClient` con transporte inyectable, header `Idempotency-Key`, timeout `5.0 s`, reintentos en `502`/`504`, degradación limpia en `503` y `build_supervised_fastapi_action_tool` sin tocar mutación de citas de clientes).
+  - `[x]` Refactorizar `src/agent/tools/external_ops.py` para delegar las consultas HTTP FastAPI a `PosventaFastApiClient` conservando intactas las herramientas `consultar_estado_operativo_api` y `enviar_alerta_escalamiento` (SMTP/Slack).
+  - `[x]` Endurecer `src/agent/tools/mcp_postgres.py` con timeout asíncrono controlado, redacción total de credenciales en errores y soporte de fábrica de sesión inyectable para tests.
+  - `[x]` Completar docstrings, tipado estricto y verificar cero vocabulario académico.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat03_connectors.py`.
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat03_connectors.py` (`httpx.MockTransport` para `200`, `502->200`, `503`, timeout e `Idempotency-Key`, más puente MCP sync/async).
+- **Pendiente para `FEAT-INT` / `FEAT-04`:** al registrar `registrar_accion_operativa_api` en `workflow.py`, añadirla a `ALLOWED_TOOL_NAMES` **y** a `HITL_SENSITIVE_TOOLS` (`tool_guard.py`); hoy el `interrupt()` no está aplicado en código para ella.
 - **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - Comando ejecutado: `.venv/bin/python -m pytest -v` (`darwin x86_64`, `Python 3.12.16`)
+  - Resultado obtenido: `160 passed in 5.97s` (36 de ellas de `FEAT-03`: 8 unitarias y 28 funcionales; sin regresión). Todo con `MockTransport` y sesiones MCP simuladas: **no** se probó contra FastAPI, `server-postgres` ni PostgreSQL reales.
 
 ---
 
@@ -158,7 +159,7 @@
 | 1 | **`FEAT-00`** | `[✓]` | `feature/feat-00-contracts` (PR `#4`) | `.venv/bin/python -m pytest -v` (`70 passed in 2.90s`) | Contratos congelados (`state.py`, `schemas.py`, `settings.py`, `pytest.ini`) en `main` | No-regresión verificada (`test_fase2_core.py` OK) |
 | 2 | **`FEAT-01`** | `[x]` | `feature/feat-01-sqlite-memory` (PR `#5`) | `.venv/bin/python -m pytest -v` (`88 passed in 5.58s`) | `sqlite_memory.py` + `infra/seed/` fusionados en `main`; pendiente cablear en `nodes.py` y `docker-compose.dev.yml` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 3 | **`FEAT-02`** | `[x]` | `feature/feat-02-catalog-rules` (PR `#6`) | `.venv/bin/python -m pytest -v` (`124 passed in 5.97s`) | `catalog_rules.py` + `health_rules.py` fusionados en `main`; pendiente registrar en `build_default_tools()` (`workflow.py`) en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
-| 4 | **`FEAT-03`** | `[ ]` | `feature/feat-03-connectors` | `pytest tests/unit/test_feat03_connectors.py tests/functional/test_feat03_connectors.py -v` | Registro de `query`, `consultar_estado_operativo_api`, `registrar_accion_operativa_api` y `enviar_alerta_escalamiento` en `workflow.py` | Pendiente |
+| 4 | **`FEAT-03`** | `[x]` | `feature/feat-03-connectors` (PR `#7`) | `.venv/bin/python -m pytest -v` (`160 passed in 7.03s`) | `fastapi_client.py`, `external_ops.py` y `mcp_postgres.py` fusionados en `main`; pendiente registrar en `workflow.py` (`timeout_seconds=15.0` para MCP) en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
 | 5 | **`FEAT-04`** | `[ ]` | `feature/feat-04-guardrails` | `pytest tests/unit/test_feat04_guardrails.py tests/functional/test_feat04_guardrails.py -v` | `guardrail_entrada`, `GuardedToolNode` (`guarded_tools`) e `inspect_agent_output` en `nodes.py` / `workflow.py` | Pendiente |
 | 6 | **`FEAT-05`** | `[ ]` | `feature/feat-05-prompts-llm` | `pytest tests/unit/test_feat05_prompts_llm.py tests/functional/test_feat05_prompts_llm.py -v` | `build_supervisor_node` (`PROMPT_VERSION`) + `describe_active_model` en `metadata` de `main.py` | Pendiente |
 | 7 | **`FEAT-06`** | `[ ]` | `test/feat-06-langsmith-suite` | `pytest tests/unit/test_feat06_observability.py tests/functional/test_feat06_9cases_suite.py -v` | Certificación final sobre grafo integrado E2E + trazas LangSmith en `DEV` | Pendiente |

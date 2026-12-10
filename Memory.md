@@ -1,7 +1,7 @@
 # Memory.md — Relevo compartido y Semáforo Multi-Agente (`mazda-posventa-langgraph`)
 
 ## 1. Cabecera Global de Sincronización (mantenida por Orquestador / Integrador)
-- **Fecha y rama base:** 2026-12-10 · `main` con **`FEAT-00` (`[✓]`)**, **`FEAT-01` (`[x]`)** y **`FEAT-02` (`[x]`)** integrados (PR `#6`).
+- **Fecha y rama base:** 2026-12-10 · `main` con **`FEAT-00` (`[✓]`)** y **`FEAT-01`..`FEAT-03` (`[x]`)** integrados (PR `#7`).
 - **Entorno verificado:** `.venv` local en `Python 3.12.16` (`x86_64`) + imagen Docker `mazda-posventa-langgraph:dev` (`python:3.12-slim`, `linux/amd64`) con 73 paquetes fijados (`==`) en `requirements.txt`.
 - **Línea base comprobada en `main` (`1341293`):**
   - Núcleo Fase 2 operativo (`src/agent/` + `main.py` + `docs/architecture.mmd`).
@@ -20,12 +20,12 @@
 | **`FEAT-00`** | `feature/feat-00-contracts` | `[✓]` | Contratos `MazdaAgentState`, `schemas.py` (`S1`-`S12` + FastAPI idempotente), `settings.py` y `pytest.ini` congelados en `main` (`70 passed in 2.90s`). |
 | **`FEAT-01`** | `feature/feat-01-sqlite-memory` | `[x]` | Auditoría HITL, dedup multi-tick, `MemoryPersistenceError` y seed `54332` (`88 passed in 5.27s`). SQL sin ejecutar en PostgreSQL real. |
 | **`FEAT-02`** | `feature/feat-02-catalog-rules` | `[x]` | `catalog_rules.py` (`S1`-`S12`, 45m, >120m, frenos/dir, <50%/95%) y `health_rules.py` armonizado (`124 passed in 6.00s`, 36 de `FEAT-02`). |
-| **`FEAT-03`** | `feature/feat-03-connectors` | `[ ]` | MCP y API v1 en `main`; falta `fastapi_client.py` con `Idempotency-Key` y tests `MockTransport`. |
+| **`FEAT-03`** | `feature/feat-03-connectors` | `[x]` | `fastapi_client.py` idempotente y MCP con timeout/redacción (`160 passed in 5.97s`, solo mocks). `FEAT-INT`: `registrar_accion_operativa_api` requiere allowlist **y** HITL en `tool_guard.py`. |
 | **`FEAT-04`** | `feature/feat-04-guardrails` | `[ ]` | Guardrails v1 en `main`; falta `TC-04` ampliado, 4 triggers HITL, `output_guard.py` y switch eval. |
 | **`FEAT-05`** | `feature/feat-05-prompts-llm` | `[ ]` | Prompts/LLM v1 en `main`; falta `PROMPT_VERSION`, desambiguación de catálogo y `describe_active_model`. |
 | **`FEAT-06`** | `test/feat-06-langsmith-suite` | `[ ]` | Pendiente Fase A (datasets 9 casos + arnés) y Fase B (trazas LangSmith + antes/después + reporte). |
 | **`FEAT-INT`** | `feature/feat-int-orchestrator` | `[ ]` | Grafo v1 en `main`; espera `[x]` de `FEAT-00`..`FEAT-05` para ensamblar E2E y compose `54332`. |
 
 ## 3. Siguiente paso concreto
-1. **`FEAT-00`, `FEAT-01` y `FEAT-02` integrados en `main` (`124 passed`)**.
-2. Ejecutar **`FEAT-03`** en rama `feature/feat-03-connectors` (`fastapi_client.py` con `Idempotency-Key`, refactor `external_ops.py` y endurecimiento `mcp_postgres.py` + `MockTransport`).
+1. **`FEAT-00`..`FEAT-03` integrados en `main` (`160 passed`)**.
+2. Ejecutar **`FEAT-04`** en rama `feature/feat-04-guardrails` (`input_guard.py` `TC-04` + VIN/placas minúsculas/guion bajo, `tool_guard.py` 6 tools + 4 triggers HITL + switch eval y `output_guard.py`).
