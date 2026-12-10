@@ -203,12 +203,14 @@
 > **Referencia técnica obligatoria:** `docs/arquitectura/PROPUESTA_PANEL_CONTROL_HITL.md` (§1–§12).
 
 ### `FEAT-07` — Contratos v3 del Panel, Guardrails Granulares y Configuración Yahoo SMTP / Telegram
-- **Rama:** `feature/feat-07-panel-contracts` · **Depende de:** `main` · **Estado global:** `[ ]`
+- **Rama:** `feature/feat-07-panel-contracts` · **Base:** `main` (`9011440`) · **Estado global:** `[x]`
 - **Archivos exclusivos:** `src/agent/control/__init__.py`, `src/agent/control/contracts.py`, `src/agent/config/settings.py`, `.env.example`, `pytest.ini`, `tests/unit/test_feat07_panel_contracts.py`, `tests/functional/test_feat07_panel_contracts.py`
 - **Tareas:**
-  - `[ ]` Implementar `GuardrailConfig`, `ExecutionProfile`, `CaseSpec`, `TickRequest`, `TimelineEvent`, `HumanDecisionRequest`, `AutopilotConfig`, modelos `DualChannelNotification*` y protocolos `GraphFactory` / `ToolFactory` en `src/agent/control/contracts.py`.
-  - `[ ]` Extender `AgentSettings` (`settings.py`) y `.env.example` (con `[REDACTED]`) para variables `PANEL_*`, `NOTIFY_*`, `TELEGRAM_*`, `SMTP_USE_SSL` (`465`) / `SMTP_TIMEOUT_SECONDS` y validador `validate_notification_isolation`, más marcador `live_e2e` en `pytest.ini`.
-  - `[ ]` Pasar `tests/unit/test_feat07_panel_contracts.py` y `tests/functional/test_feat07_panel_contracts.py` conservando las `383` pruebas base en verde.
+  - `[x]` Implementar los contratos de perfiles, inspector, piloto, comparador, aprobación y notificación dual, más los protocolos `GraphFactory` y `ToolFactory`.
+  - `[x]` Extender `AgentSettings` y `.env.example` con aislamiento DEV, listas de destinos autorizados, ajustes de panel y Telegram, SMTP SSL (`465`) o STARTTLS (`587`), y SQLite de sandbox. Registrar `live_e2e` como optativo en `pytest.ini`.
+  - `[x]` Pasar `tests/unit/test_feat07_panel_contracts.py` y `tests/functional/test_feat07_panel_contracts.py` junto con las `383` pruebas base.
+- **Evidencia DEV local (2026-12-10):** `.venv/bin/python -m pytest -q` en Python `3.12.16` `x86_64` → `486 passed in 19.53s`, cero advertencias (`383` previas y `103` de FEAT-07). Corrida offline en copia temporal sin el `.env` local. `scan_repository_hygiene([Path('.env.example'), Path('src/agent/control'), Path('src/agent/config/settings.py')])` → `[]`. Las 14 capturas locales se preservaron.
+- **Pendiente:** integrar los contratos con FEAT-08, FEAT-09 y FEAT-10. Las entregas reales en DEV y la corrida `live_e2e` corresponden a `FEAT-INT-2`. TEST y PROD no se usaron.
 
 ### `FEAT-08` — Laboratorio de Guardrails: Política de 5 Candados y *Sandbox Sinks*
 - **Rama:** `feature/feat-08-guardrail-lab` · **Depende de:** `FEAT-07` · **Estado global:** `[ ]`

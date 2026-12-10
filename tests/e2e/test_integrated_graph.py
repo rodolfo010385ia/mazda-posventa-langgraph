@@ -319,6 +319,7 @@ def test_cli_inicializa_estado_y_metadatos_de_traza(settings, monkeypatch, capsy
         monkeypatch.setattr(graph, "invoke", capture)
         return graph
 
+    monkeypatch.setattr(cli, "load_dotenv", lambda: False)
     monkeypatch.setattr(cli, "get_settings", lambda: settings)
     monkeypatch.setattr(cli, "build_posventa_graph", local_graph)
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "false")
