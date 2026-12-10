@@ -254,3 +254,24 @@
 
 **Siguiente paso concreto:**
 1. Ejecutar **`FEAT-06 Fase A`** (`test/feat-06-langsmith-suite`: datasets de 9 casos y evaluación de guardrails + arnés `langsmith_runner.py` + pruebas unitarias) y enseguida ensamblar **`FEAT-INT`**.
+
+---
+
+### 2026-12-10 — Auditoría e integración de `FEAT-06 Fase A` (Datasets 9 Casos, Evaluación Antes/Después y Arnés LangSmith)
+
+**Objetivo:** Auditar e integrar `FEAT-06 Fase A` (`test/feat-06-langsmith-suite`, commit `b621425` sobre `b09712d`) en `main` vía PR `#10`.
+
+**Implementado y auditado:**
+- `tests/suite/datasets/cases_9_matrix.json`: matriz previa de 9 escenarios (`NC-01..03`, `LC-01..03`, `EC-01..03`) para `SYN-064`.
+- `tests/suite/datasets/guardrails_eval_dataset.json`: 40 escenarios balanceados (20 adversarios y 20 controles legítimos) en las etapas `input`, `tool` y `output`.
+- `tests/suite/langsmith_runner.py` y `tests/unit/test_feat06_observability.py`: `build_langsmith_run_config`, `load_cases_matrix`, `run_guardrails_before_after_eval` (0 % -> 100 % bloqueo adversario y protección PII, 0 % falsos positivos) y `scan_repository_hygiene`.
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `.venv/bin/python -m pytest -q` -> `339 passed in 7.30s` (0 advertencias).
+
+**No ejecutado / Estado de `DEV` y `TEST`:**
+- Fase B (`test_feat06_9cases_suite.py`, corridas vivas LangSmith y `docs/academic/`) diferida hasta completar `FEAT-INT`.
+- `TEST` (`56322`, `5679`, Google Cloud): intacto.
+
+**Siguiente paso concreto:**
+1. Ejecutar **`FEAT-INT`** en rama `feature/feat-int-orchestrator` sobre `main` actualizado.
