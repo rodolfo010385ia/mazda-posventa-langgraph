@@ -165,3 +165,24 @@
 
 **Siguiente paso concreto:**
 1. Ejecutar **`FEAT-02`** (`feature/feat-02-catalog-rules`) sobre `main` actualizado.
+
+---
+
+### 2026-12-10 — Auditoría e integración de `FEAT-02` (Motor Determinístico Catálogo `S1`–`S12` y Salud de Taller)
+
+**Objetivo:** Auditar e integrar `FEAT-02` (`feature/feat-02-catalog-rules`, commit `7ae6e73` sobre `44567d1`) en `main` vía PR `#6`.
+
+**Implementado y auditado:**
+- `src/agent/tools/catalog_rules.py`: catálogo preventivo inmutable `MAZDA_PREVENTIVE_CATALOG` (`S1`–`S12` alineado `1:1` con `01_schema_and_seed_syn064.sql`), garantía express `<= 45 min`, umbral `> 120 min`, detección determinística de síntomas críticos (`frenos` / `dirección`), banderas de ocupación (`>= 95 %`, `< 50 %`), `NON_BINDING_DISCLAIMER` y `build_catalog_rules_tool()` (`evaluar_reglas_catalogo_mazda`).
+- `src/agent/tools/health_rules.py`: distinción explícita de propuesta supervisada por subocupación (`< 50 %`), monitoreo preventivo alto (`85 %–94.9 %`) y contingencia crítica (`>= 95 %`, `SLA > 45 min`, `api_reachable=False`) conservando retrocompatibilidad.
+- Suites `tests/unit/test_feat02_catalog_rules.py` y `tests/functional/test_feat02_catalog_rules.py` (36 pruebas nuevas).
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `.venv/bin/python -m pytest -v` -> `124 passed in 5.97s` (0 advertencias).
+- Escaneo de vocabulario académico en `src/` e `infra/seed/` -> `0` coincidencias.
+
+**No ejecutado / Estado de `DEV` y `TEST`:**
+- `TEST` (`56322`, `5679`, Google Cloud): intacto.
+
+**Siguiente paso concreto:**
+1. Ejecutar **`FEAT-03`** (`feature/feat-03-connectors`) sobre `main` actualizado.
