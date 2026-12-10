@@ -232,3 +232,25 @@
 
 **Siguiente paso concreto:**
 1. Ejecutar **`FEAT-05`** (`feature/feat-05-prompts-llm`) sobre `main` actualizado.
+
+---
+
+### 2026-12-10 — Auditoría e integración de `FEAT-05` (Prompts Versionados `2.0.0` y Fábrica LLM)
+
+**Objetivo:** Auditar e integrar `FEAT-05` (`feature/feat-05-prompts-llm`, commit `6abd360` sobre `e3888cf`) en `main` vía PR `#9`.
+
+**Implementado y auditado:**
+- `src/agent/prompts/system_prompts.py`: `PROMPT_VERSION = "2.0.0"`, parámetro retrocompatible `hitl_trigger_reasons`, enmascaramiento preventivo PII sobre `dealer_code`, historial y motivos HITL, formateo dual de incidentes operativos y auditoría HITL (hasta 5 ítems), y guía explícita de desambiguación para las 6 herramientas autorizadas con 0 términos académicos.
+- `src/agent/config/llm.py`: `describe_active_model(settings)` con resolución idéntica de proveedor primario/respaldo y tolerancia offline sin exponer secretos, preservando `build_chat_model(settings)` (`temperature=0.0`, `max_retries=2`).
+- Suites `tests/unit/test_feat05_prompts_llm.py` (`31` pruebas) y `tests/functional/test_feat05_prompts_llm.py` (`7` pruebas, incluyendo `.bind_tools(...)` sin red).
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `.venv/bin/python -m pytest -v` -> `298 passed in 7.99s` (0 advertencias).
+- Escaneo de términos académicos prohibidos en `src/agent/prompts/` y `src/agent/config/llm.py` -> `0` coincidencias.
+
+**No ejecutado / Estado de `DEV` y `TEST`:**
+- Pruebas ejecutadas offline sin llamadas HTTP a APIs de Google Gemini, Groq o LangSmith.
+- `TEST` (`56322`, `5679`, Google Cloud): intacto.
+
+**Siguiente paso concreto:**
+1. Ejecutar **`FEAT-06 Fase A`** (`test/feat-06-langsmith-suite`: datasets de 9 casos y evaluación de guardrails + arnés `langsmith_runner.py` + pruebas unitarias) y enseguida ensamblar **`FEAT-INT`**.

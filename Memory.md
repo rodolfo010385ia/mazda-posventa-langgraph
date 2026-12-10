@@ -1,7 +1,7 @@
 # Memory.md — Relevo compartido y Semáforo Multi-Agente (`mazda-posventa-langgraph`)
 
 ## 1. Cabecera Global de Sincronización (mantenida por Orquestador / Integrador)
-- **Fecha y rama base:** 2026-12-10 · `main` con **`FEAT-00` (`[✓]`)** y **`FEAT-01`..`FEAT-04` (`[x]`)** integrados (PR `#8`, `260 passed`).
+- **Fecha y rama base:** 2026-12-10 · `main` con **`FEAT-00` (`[✓]`)** y **`FEAT-01`..`FEAT-05` (`[x]`)** integrados (PR `#9`, `298 passed`).
 - **Entorno verificado:** `.venv` local en `Python 3.12.16` (`x86_64`) + imagen Docker `mazda-posventa-langgraph:dev` (`python:3.12-slim`, `linux/amd64`) con 73 paquetes fijados (`==`) en `requirements.txt`.
 - **Línea base comprobada en `main` (`1341293`):**
   - Núcleo Fase 2 operativo (`src/agent/` + `main.py` + `docs/architecture.mmd`).
@@ -27,5 +27,5 @@
 | **`FEAT-INT`** | `feature/feat-int-orchestrator` | `[ ]` | Grafo v1 en `main`; espera `[x]` de `FEAT-00`..`FEAT-05` para ensamblar E2E y compose `54332`. |
 
 ## 3. Siguiente paso concreto
-1. **`FEAT-00`..`FEAT-04` integrados en `main` (`260 passed`)**.
-2. Ejecutar **`FEAT-05`** en rama `feature/feat-05-prompts-llm` (`system_prompts.py` con `PROMPT_VERSION = "2.0.0"` + `hitl_trigger_reasons` + desambiguación de las 6 herramientas, y `llm.py` con `describe_active_model`).
+1. **`FEAT-00`..`FEAT-05` integrados en `main` (`298 passed`)**.
+2. Ejecutar **`FEAT-06 Fase A`** en rama `test/feat-06-langsmith-suite` (`cases_9_matrix.json`, `guardrails_eval_dataset.json`, `langsmith_runner.py` y `test_feat06_observability.py`) antes de ensamblar **`FEAT-INT`**.
