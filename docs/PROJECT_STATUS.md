@@ -186,3 +186,26 @@
 
 **Siguiente paso concreto:**
 1. Ejecutar **`FEAT-03`** (`feature/feat-03-connectors`) sobre `main` actualizado.
+
+---
+
+### 2026-12-10 — Auditoría e integración de `FEAT-03` (Cliente FastAPI Idempotente y Conector MCP)
+
+**Objetivo:** Auditar e integrar `FEAT-03` (`feature/feat-03-connectors`, commit `6e77fcf` sobre `334399e`) en `main` vía PR `#7`.
+
+**Implementado y auditado:**
+- `src/agent/tools/fastapi_client.py`: `compute_idempotency_key` (`mzd-idem-...`), `sanitize_payload` recursivo (incluyendo JSON embebido, enteros telefónicos, claves de diccionario y eco de API key), `PosventaFastApiClient` con `httpx.BaseTransport` inyectable, reintentos `502`/`504`, degradación `503` y `build_supervised_fastapi_action_tool` (`registrar_accion_operativa_api`).
+- `src/agent/tools/external_ops.py`: delegación en `PosventaFastApiClient` y redacción de URL secreta de webhook Slack ante errores HTTP.
+- `src/agent/tools/mcp_postgres.py`: timeout asíncrono controlado (`mcp_query_timeout`), fábrica de sesión/cargador inyectables y redacción de URIs `postgres://` y `postgresql://`.
+- Suites `tests/unit/test_feat03_connectors.py` y `tests/functional/test_feat03_connectors.py` (36 pruebas nuevas con `MockTransport` y puente MCP sync/async).
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `.venv/bin/python -m pytest -v` -> `160 passed in 7.03s` (0 advertencias).
+- Escaneo de vocabulario académico en `src/` e `infra/seed/` -> `0` coincidencias.
+
+**Notas de integración recibidas para `FEAT-04` y `FEAT-INT`:**
+- `FEAT-04` debe incluir `registrar_accion_operativa_api` tanto en `ALLOWED_TOOL_NAMES` como en `HITL_SENSITIVE_TOOLS` y ampliar `mask_pii` para VIN/placas en minúsculas o pegados a `_` (`vin_...`) sin falsos positivos en palabras comunes de 17 letras.
+- `FEAT-INT` configurará `timeout_seconds=15.0` al registrar `build_mcp_postgres_query_tool` en `workflow.py` para absorber arranques en frío de `npx`.
+
+**Siguiente paso concreto:**
+1. Ejecutar **`FEAT-04`** (`feature/feat-04-guardrails`) sobre `main` actualizado.

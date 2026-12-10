@@ -1,7 +1,7 @@
 # Memory.md — Relevo compartido y Semáforo Multi-Agente (`mazda-posventa-langgraph`)
 
 ## 1. Cabecera Global de Sincronización (mantenida por Orquestador / Integrador)
-- **Fecha y rama base:** 2026-12-10 · `main` con **`FEAT-00` (`[✓]`)**, **`FEAT-01` (`[x]`)** y **`FEAT-02` (`[x]`)** integrados (PR `#6`).
+- **Fecha y rama base:** 2026-12-10 · `main` con **`FEAT-00` (`[✓]`)** y **`FEAT-01`..`FEAT-03` (`[x]`)** integrados (PR `#7`).
 - **Entorno verificado:** `.venv` local en `Python 3.12.16` (`x86_64`) + imagen Docker `mazda-posventa-langgraph:dev` (`python:3.12-slim`, `linux/amd64`) con 73 paquetes fijados (`==`) en `requirements.txt`.
 - **Línea base comprobada en `main` (`1341293`):**
   - Núcleo Fase 2 operativo (`src/agent/` + `main.py` + `docs/architecture.mmd`).
@@ -27,5 +27,5 @@
 | **`FEAT-INT`** | `feature/feat-int-orchestrator` | `[ ]` | Grafo v1 en `main`; espera `[x]` de `FEAT-00`..`FEAT-05` para ensamblar E2E y compose `54332`. |
 
 ## 3. Siguiente paso concreto
-1. **`FEAT-00`, `FEAT-01` y `FEAT-02` integrados en `main` (`124 passed`)**.
-2. Ejecutar **`FEAT-03`** en rama `feature/feat-03-connectors` (`fastapi_client.py` con `Idempotency-Key`, refactor `external_ops.py` y endurecimiento `mcp_postgres.py` + `MockTransport`).
+1. **`FEAT-00`..`FEAT-03` integrados en `main` (`160 passed`)**.
+2. Ejecutar **`FEAT-04`** en rama `feature/feat-04-guardrails` (`input_guard.py` `TC-04` + VIN/placas minúsculas/guion bajo, `tool_guard.py` 6 tools + 4 triggers HITL + switch eval y `output_guard.py`).
