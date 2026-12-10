@@ -116,16 +116,16 @@
 ### `FEAT-05` — Prompts Operativos Versionados y Fábrica de Inferencia LLM
 - **Rama:** `feature/feat-05-prompts-llm` · **Depende de:** `FEAT-00` congelado
 - **Archivos exclusivos:** `src/agent/prompts/system_prompts.py`, `src/agent/config/llm.py`, `tests/unit/test_feat05_prompts_llm.py`, `tests/functional/test_feat05_prompts_llm.py`
-- **Estado global del Feature:** `[ ]`
+- **Estado global del Feature:** `[x]`
 - **Tareas:**
-  - `[ ]` Versionar `src/agent/prompts/system_prompts.py` (`PROMPT_VERSION = "2.0.0"`), incorporar `hitl_trigger_reasons` opcional y redactar reglas explícitas de desambiguación entre las herramientas operativas con **cero** términos académicos.
-  - `[ ]` Añadir `describe_active_model(settings)` en `src/agent/config/llm.py` para trazabilidad limpia de proveedor/modelo en LangSmith sin exponer llaves secretas.
-  - `[ ]` Completar docstrings y tipado estricto.
-  - `[ ]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat05_prompts_llm.py`.
-  - `[ ]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat05_prompts_llm.py`.
+  - `[x]` Versionar `src/agent/prompts/system_prompts.py` (`PROMPT_VERSION = "2.0.0"`), incorporar `hitl_trigger_reasons` opcional, enmascaramiento PII sobre entradas dinámicas, memoria histórica dual (incidentes + auditoría HITL hasta 5 ítems) y reglas explícitas de desambiguación para las 6 herramientas operativas con **cero** términos académicos.
+  - `[x]` Añadir `describe_active_model(settings)` en `src/agent/config/llm.py` para trazabilidad limpia de proveedor/modelo en LangSmith sin exponer llaves secretas, preservando `build_chat_model(settings)` (`temperature=0.0`, `max_retries=2`, fallback Google <-> Groq).
+  - `[x]` Completar docstrings y tipado estricto.
+  - `[x]` Implementar y pasar **pruebas unitarias** en `tests/unit/test_feat05_prompts_llm.py` (`31 passed`).
+  - `[x]` Implementar y pasar **pruebas funcionales** en `tests/functional/test_feat05_prompts_llm.py` (`7 passed`, sin llamadas de red reales).
 - **Evidencia Aduana `pytest` (completar al pasar a `[x]`):**
-  - Comando ejecutado: `_pendiente_`
-  - Resultado obtenido: `_pendiente_`
+  - Comando ejecutado: `.venv/bin/python -m pytest tests/unit/test_feat05_prompts_llm.py tests/functional/test_feat05_prompts_llm.py -v` y `.venv/bin/python -m pytest -v` (`darwin x86_64`, `Python 3.12.16`)
+  - Resultado obtenido: `38 passed in 2.87s` en el feature (`31` unitarias + `7` funcionales) y `298 passed in 7.54s` en la suite completa (0 warnings, 0 regresiones, 0 coincidencias académicas en `grep`). Sin llamadas reales a APIs LLM ni LangSmith.
 
 ---
 
