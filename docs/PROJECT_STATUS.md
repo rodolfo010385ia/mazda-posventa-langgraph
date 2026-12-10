@@ -275,3 +275,55 @@
 
 **Siguiente paso concreto:**
 1. Ejecutar **`FEAT-INT`** en rama `feature/feat-int-orchestrator` sobre `main` actualizado.
+
+---
+
+### 2026-12-10 — FEAT-INT certificado en DEV local
+
+**Entrega.** Rama `feature/feat-int-orchestrator` creada desde `main` limpio en
+`7e0086a3ffa55570ffb33051c110778d432baf94`. El HEAD de entrega es el commit
+que contiene esta entrada. La rama local incluye el grafo ensamblado y su
+bitácora. Se preservaron los contratos, las dependencias y los archivos
+locales ignorados.
+
+**Cambios.**
+
+- `nodes.py`, `workflow.py` y `main.py` conectan las seis herramientas autorizadas,
+  MCP a 15 s, el prompt 2.0.0, los motivos HITL, la memoria dual, el guardrail de
+  salida y los metadatos de trazas. La auditoría correlaciona las decisiones de cada
+  llamada sensible con su resultado durante el turno actual.
+- `docs/architecture.mmd` se regeneró. El resultado es idéntico al archivo en
+  `main` porque se conservaron los nodos y sus aristas.
+- `infra/docker-compose.dev.yml` monta los SQL de semilla y comprueba PostgreSQL
+  por TCP. La referencia a `.env` de `agent-dev` es opcional para que Compose pueda
+  levantar el perfil `standalone` aunque falte ese archivo.
+- `tests/e2e/` cubre auditoría saludable y S1 express, los cuatro disparadores,
+  pausa y reanudación tras reabrir SQLite, aprobación y rechazo, historial combinado,
+  guardrails y metadatos CLI. Los modelos, la lectura REST y las acciones externas
+  se simularon. En `settings.py` se ajustó solo un comentario con una coincidencia
+  preexistente del término prohibido por el filtro léxico solicitado.
+- La primera corrida Docker dio `342 passed, 7 failed` por ausencia del seed SQL
+  y de las rutas que revisa la suite de higiene. El `Dockerfile` ahora copia
+  `infra/seed/` y crea `docs/academic/` y `evidence/` vacíos. Se preservan las
+  exclusiones de `.dockerignore`.
+- El [protocolo Cloud Run](arquitectura/PROTOCOLO_PROMOCION_TEST_GCP.md) documenta
+  autorización, configuración y secretos, persistencia, comprobación y reversa.
+  También se actualizaron `todo.md`, `Memory.md` y `docs/ROADMAP.md`.
+
+**Evidencia ejecutada.**
+
+| Verificación | Resultado |
+| --- | --- |
+| `.venv/bin/python -m pytest -v` | `349 passed in 9.92s`, macOS Intel `x86_64`, Python 3.12.16. |
+| `docker build --platform linux/amd64 -t mazda-posventa-langgraph:dev .` | Imagen `linux/amd64` con ID local `sha256:c578ce292b220f0e503de9c6a18b12db53a38a780b1b40dcb4f5c0c45e72dbfc`. |
+| `docker run --rm mazda-posventa-langgraph:dev python -m pytest -v` | `349 passed in 14.18s`, Linux, Python 3.12.16. |
+| `.venv/bin/python main.py --export-graph` | Coincidencia byte a byte con `draw_mermaid()` del grafo compilado con las seis herramientas, 6 nodos y 7 aristas. |
+| Compose con `--profile standalone up -d --wait postgres-seed` y cliente MCP de producción con configuración sintética | PostgreSQL `healthy` en `127.0.0.1:54332`. MCP 0.6.2 devolvió `SYN-064`, 12 servicios, sus códigos `S1`–`S12` y el rol `mcp_readonly`. `down -v` y la inspección posterior confirmaron la eliminación de los recursos del proyecto Compose aislado. |
+| `scan_repository_hygiene` y filtro léxico operativo | Cero hallazgos en los archivos de la entrega y cero coincidencias léxicas en `src/agent/` y `main.py`. El escaneo global registra nueve coincidencias de patrón PostgreSQL idénticas a la base en archivos heredados. |
+
+**Ambientes y relevo.** Quedan pendientes la migración `DCR-001` del repo hermano
+y las trazas vivas de `FEAT-06` Fase B. La certificación usó el PostgreSQL semilla
+de DEV y simulaciones para FastAPI, notificaciones y LLM. TEST y PROD quedaron
+fuera del alcance. La entrega se cierra con un commit local en la rama del
+integrador. El siguiente paso después de la revisión e integración de la rama
+es ejecutar la Fase B en DEV.

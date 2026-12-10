@@ -159,20 +159,26 @@
 
 | Orden | Feature | Estado Cola | Rama / PR Recibido | Comando `pytest` Verificado por Integrador | Punto de Conexión en `nodes.py` / `workflow.py` / `main.py` | Verificación E2E Post-Ensamblaje |
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- |
-| 1 | **`FEAT-00`** | `[✓]` | `feature/feat-00-contracts` (PR `#4`) | `.venv/bin/python -m pytest -v` (`70 passed in 2.90s`) | Contratos congelados (`state.py`, `schemas.py`, `settings.py`, `pytest.ini`) en `main` | No-regresión verificada (`test_fase2_core.py` OK) |
-| 2 | **`FEAT-01`** | `[x]` | `feature/feat-01-sqlite-memory` (PR `#5`) | `.venv/bin/python -m pytest -v` (`88 passed in 5.58s`) | `sqlite_memory.py` + `infra/seed/` fusionados en `main`; pendiente cablear en `nodes.py` y `docker-compose.dev.yml` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
-| 3 | **`FEAT-02`** | `[x]` | `feature/feat-02-catalog-rules` (PR `#6`) | `.venv/bin/python -m pytest -v` (`124 passed in 5.97s`) | `catalog_rules.py` + `health_rules.py` fusionados en `main`; pendiente registrar en `build_default_tools()` (`workflow.py`) en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
-| 4 | **`FEAT-03`** | `[x]` | `feature/feat-03-connectors` (PR `#7`) | `.venv/bin/python -m pytest -v` (`160 passed in 7.03s`) | `fastapi_client.py`, `external_ops.py` y `mcp_postgres.py` fusionados en `main`; pendiente registrar en `workflow.py` (`timeout_seconds=15.0` para MCP) en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
-| 5 | **`FEAT-04`** | `[x]` | `feature/feat-04-guardrails` (PR `#8`) | `.venv/bin/python -m pytest -v` (`260 passed in 6.63s`) | `input_guard.py`, `tool_guard.py` (6 tools + 2 HITL + 4 triggers) y `output_guard.py` fusionados en `main`; pendiente conectar `inspect_agent_output` y las 6 tools en `nodes.py` / `workflow.py` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
-| 6 | **`FEAT-05`** | `[x]` | `feature/feat-05-prompts-llm` (PR `#9`) | `.venv/bin/python -m pytest -v` (`298 passed in 7.99s`) | `system_prompts.py` (`PROMPT_VERSION="2.0.0"`) y `llm.py` (`describe_active_model`) fusionados en `main`; pendiente conectar en `nodes.py` y `main.py` en `FEAT-INT` | Pendiente ensamblaje `FEAT-INT` |
+| 1 | **`FEAT-00`** | `[✓]` | `feature/feat-00-contracts` (PR `#4`) | `.venv/bin/python -m pytest -v` (`70 passed in 2.90s`) | Contratos congelados (`state.py`, `schemas.py`, `settings.py`, `pytest.ini`) en `main` | Regresión de contratos y `test_fase2_core.py` verde en host e imagen |
+| 2 | **`FEAT-01`** | `[✓]` | `feature/feat-01-sqlite-memory` (PR `#5`) | `.venv/bin/python -m pytest -v` (`88 passed in 5.58s`) | Memoria dual en `nodes.py` y semilla montada en Compose | SQLite reabierto, historial combinado, bitácora por acción y MCP vivo en `54332` |
+| 3 | **`FEAT-02`** | `[✓]` | `feature/feat-02-catalog-rules` (PR `#6`) | `.venv/bin/python -m pytest -v` (`124 passed in 5.97s`) | Salud y catálogo registrados en `build_default_tools()` | S1 express a 45 min, S12 > 120 min, capacidad normal, saturación y subocupación |
+| 4 | **`FEAT-03`** | `[✓]` | `feature/feat-03-connectors` (PR `#7`) | `.venv/bin/python -m pytest -v` (`160 passed in 7.03s`) | MCP con timeout de `15.0` s y conectores REST registrados en `workflow.py` | `SELECT` MCP vivo y GET/POST FastAPI simulados, con comprobación de `Idempotency-Key` |
+| 5 | **`FEAT-04`** | `[✓]` | `feature/feat-04-guardrails` (PR `#8`) | `.venv/bin/python -m pytest -v` (`260 passed in 6.63s`) | Guardrails de entrada, herramientas y salida conectados al grafo | Bloqueo de entrada, PII enmascarada, pausa por acción y síntesis filtrada tras rechazo |
+| 6 | **`FEAT-05`** | `[✓]` | `feature/feat-05-prompts-llm` (PR `#9`) | `.venv/bin/python -m pytest -v` (`298 passed in 7.99s`) | Prompt `2.0.0` y modelo activo conectados a `nodes.py` y `main.py` | Motivos e historial en el prompt y metadatos CLI comprobados offline |
 | 7 | **`FEAT-06`** | `[~]` | `test/feat-06-langsmith-suite` (PR `#10` Fase A) | `.venv/bin/python -m pytest -q` (`339 passed in 7.30s`) | Fase A (datasets 9 casos + eval 40 casos + `langsmith_runner.py`) fusionada en `main`; Fase B pendiente tras `FEAT-INT` | Pendiente Fase B post-`FEAT-INT` |
 
 ### 4.2 Checklist Final del Orquestador (`FEAT-INT`)
-- `[ ]` Conectar en `infra/docker-compose.dev.yml` el montaje `./seed:/docker-entrypoint-initdb.d:ro` del servicio `postgres-seed` (`127.0.0.1:54332`, perfil `standalone`) y validar consulta real `SELECT` vía `@modelcontextprotocol/server-postgres@0.6.2`.
-- `[ ]` Documentar protocolo formal `docs/arquitectura/PROTOCOLO_PROMOCION_TEST_GCP.md` (SHA exacto, variables Cloud Run, `/tmp/*.db`, respaldo previo y plan de reversa, sin tocar `TEST` salvo autorización explícita).
-- `[ ]` Regenerar `docs/architecture.mmd` con `.venv/bin/python main.py --export-graph` confirmando correspondencia `1:1` con los nodos y aristas compilados.
-- `[ ]` Ejecutar suite integral en host macOS `x86_64` (`.venv/bin/python -m pytest -v`) y dentro del contenedor `linux/amd64` (`docker build` + `docker run --rm mazda-posventa-langgraph:dev python -m pytest -v`).
-- `[ ]` Actualizar cabecera global de `Memory.md` (`<= 100` líneas), `docs/PROJECT_STATUS.md` y `docs/ROADMAP.md`.
+- `[✓]` Conectar en `infra/docker-compose.dev.yml` el montaje `./seed:/docker-entrypoint-initdb.d:ro` del servicio `postgres-seed` (`127.0.0.1:54332`, perfil `standalone`) y validar consulta real `SELECT` vía `@modelcontextprotocol/server-postgres@0.6.2`.
+- `[✓]` Documentar protocolo formal `docs/arquitectura/PROTOCOLO_PROMOCION_TEST_GCP.md` (SHA exacto, variables Cloud Run, `/tmp/*.db`, respaldo previo y plan de reversa, sin tocar `TEST` salvo autorización explícita).
+- `[✓]` Regenerar `docs/architecture.mmd` con `.venv/bin/python main.py --export-graph` confirmando correspondencia `1:1` con los nodos y aristas compilados.
+- `[✓]` Ejecutar suite integral en host macOS `x86_64` (`.venv/bin/python -m pytest -v`) y dentro del contenedor `linux/amd64` (`docker build` + `docker run --rm mazda-posventa-langgraph:dev python -m pytest -v`).
+- `[✓]` Actualizar cabecera global de `Memory.md` (`<= 100` líneas), `docs/PROJECT_STATUS.md` y `docs/ROADMAP.md`.
+
+**Evidencia del integrador en `feature/feat-int-orchestrator` (base `7e0086a`)**
+
+- `.venv/bin/python -m pytest -v` en macOS Intel, Python 3.12.16 → `349 passed in 9.92s`.
+- `docker build --platform linux/amd64 -t mazda-posventa-langgraph:dev .` y `docker run --rm mazda-posventa-langgraph:dev python -m pytest -v` → `349 passed in 14.18s`.
+- Mermaid idéntico al grafo compilado (6 nodos y 7 aristas). MCP verificó `SYN-064`, los 12 códigos y el rol `mcp_readonly`. Limpieza Compose con `down -v` comprobada.
 
 ---
 

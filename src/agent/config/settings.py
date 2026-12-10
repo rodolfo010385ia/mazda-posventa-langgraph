@@ -74,7 +74,7 @@ class AgentSettings(BaseSettings):
     agent_store_db: str = Field(default="data/long_term_store.db")
     agent_recursion_limit: int = Field(default=8, ge=3, le=15)
 
-    # Umbral de escalamiento y política de evaluación de guardrails
+    # Umbral de escalamiento y política de pruebas de guardrails
     hitl_max_duration_minutes: int = 120
     guardrail_eval_bypass_forbidden_in_prod: bool = True
 

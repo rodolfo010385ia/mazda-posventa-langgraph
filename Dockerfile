@@ -17,8 +17,10 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY main.py pytest.ini ./
 COPY src/ ./src/
 COPY tests/ ./tests/
+COPY infra/seed/ ./infra/seed/
 
-RUN mkdir -p /app/data \
+# La suite verifica estas rutas sin incorporar material local al contexto de la imagen.
+RUN mkdir -p /app/data /app/docs/academic /app/evidence \
     && adduser --disabled-password --gecos "" appuser \
     && chown -R appuser:appuser /app
 
