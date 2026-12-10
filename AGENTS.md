@@ -5,9 +5,10 @@ Este repositorio implementa en código Python (**LangGraph + MCP + LangSmith**) 
 - Uso exclusivamente académico y con **datos sintéticos**. No representa una integración oficial ni debe conectarse a sistemas productivos de Mazda.
 - Antes de proponer cambios o escribir código en cada sesión:
   1. Lee este archivo (`AGENTS.md`) completo.
-  2. Lee `Memory.md` para recuperar el relevo vigente.
-  3. Consulta `docs/PROJECT_STATUS.md`, `docs/ROADMAP.md`, `docs/DECISIONES_TECNICAS.md` y `docs/DB_CHANGE_REQUESTS.md`.
-  4. Revisa el código y archivos existentes antes de crear o reemplazar algo.
+  2. Lee `Memory.md` para recuperar el relevo vigente y el semáforo global por feature.
+  3. Lee `features.md` y `todo.md` para verificar contratos congelados, estado del tablero y archivos permitidos de tu feature.
+  4. Consulta `docs/PROJECT_STATUS.md`, `docs/ROADMAP.md`, `docs/DECISIONES_TECNICAS.md` y `docs/DB_CHANGE_REQUESTS.md`.
+  5. Revisa el código y archivos existentes antes de crear o reemplazar algo.
 - Si una instrucción en conversación contradice el estado documentado en el repositorio, señala la diferencia y pide validación antes de actuar.
 
 ## Memoria compartida y relevos entre agentes
@@ -55,6 +56,17 @@ Este repositorio implementa en código Python (**LangGraph + MCP + LangSmith**) 
 - Toda funcionalidad, prueba con MCP, consulta a FastAPI, contenedor Docker y evaluación en LangSmith se ejecuta primero en **`DEV` local** (`127.0.0.1:54322` / `127.0.0.1:8000` o Postgres semilla local para portabilidad del `README.md`).
 - **Prohibido** apuntar conexiones, desplegar contenedores, publicar o ejecutar pruebas contra **`TEST` o `PROD`** de `mazda-posventa-agent` sin autorización explícita del usuario para esa promoción concreta.
 - Antes de cualquier promoción a `TEST`, presentar SHA exacto, diff, evidencia de pruebas en `DEV`, variables requeridas, impacto y plan de reversa. Un `push` en GitHub no equivale a autorización de despliegue.
+
+## Flujo de Trabajo Multi-Desarrollador y Protocolo de Integración
+- **Lectura obligatoria previa:** antes de tocar cualquier línea de código, todo agente o desarrollador debe leer `Memory.md`, `features.md` y `todo.md` para confirmar su alcance exacto y el estado de dependencias (`FEAT-00`).
+- **Propiedad exclusiva de archivos (*Zero-Conflict Ownership*):** cada agente debe trabajar **únicamente** dentro de los archivos exclusivos asignados a su `FEAT-XX` en `features.md`.
+  - Está **estrictamente prohibido** para cualquier desarrollador de `FEAT-00` a `FEAT-06` modificar `src/agent/graph/nodes.py`, `src/agent/graph/workflow.py`, `main.py`, `docs/architecture.mmd` o `infra/docker-compose.dev.yml` (archivos exclusivos del **Orquestador/Integrador `FEAT-INT`**), así como archivos pertenecientes a otro feature.
+- **Contratos Primero (*Contract-First*):** tras congelar `FEAT-00`, `src/agent/graph/state.py` y `src/agent/tools/schemas.py` son contratos inmutables para la ola paralela (`FEAT-01`..`FEAT-06`). Si un desarrollador detecta que falta un campo, debe marcar `[!]` en su sección de `todo.md` y solicitar el ajuste al Arquitecto/Integrador en lugar de editar contratos ajenos.
+- **Aduana de Calidad (*Quality Gate* obligatorio):** ningún feature puede marcarse como listo para integración (`[x]` en `todo.md`) ni entregarse a `FEAT-INT` sin haber creado y ejecutado en verde con `.venv/bin/python -m pytest`:
+  1. Pruebas unitarias aisladas en `tests/unit/test_featXX_<tema>.py`.
+  2. Pruebas funcionales del módulo en `tests/functional/test_featXX_<tema>.py`.
+  3. Evidencia real del comando `pytest` y su resultado documentada en el bloque correspondiente de `todo.md`.
+- **Sincronización de contexto en `Memory.md` sin colisiones:** `Memory.md` (`<= 100` líneas) incluye una cabecera global mantenida por `FEAT-INT` y una **Tabla Semáforo con 1 fila fija por Feature**. Cada agente de feature actualiza **únicamente su propia sección** en `todo.md` y **su propia fila** en `Memory.md`, evitando conflictos de `git merge` entre ramas paralelas.
 
 ## Flujo Git y idioma obligatorio
 - `main` es la rama estable; prohibido trabajar o hacer commits directos a `main`.

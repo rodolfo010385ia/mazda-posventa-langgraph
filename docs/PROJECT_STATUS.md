@@ -95,3 +95,30 @@
 
 **Siguiente paso concreto:**
 1. En espera de indicaciones del usuario sobre `main` limpio para abrir la siguiente rama de trabajo.
+
+---
+
+### 2026-12-10 — Arquitectura de división Multi-Desarrollador (`features.md`, `todo.md`, `AGENTS.md`, `Memory.md`)
+
+**Objetivo:** Auditar el estado real de `main` (`1341293`) frente a los requisitos de dominio Mazda `SYN-064` y los documentos locales en `docs/academic/`, descomponiendo todo el trabajo pendiente en features independientes (*Contract-First* + *Zero-Conflict Ownership*) listos para delegarse en paralelo hacia un único Orquestador/Integrador (`FEAT-INT`), sin escribir aún código de features.
+
+**Rama y base:** `docs/arquitectura-multi-dev-features` creada desde `main` (`1341293`).
+
+**Implementado (solo documentación y gobernanza; cero modificaciones en `src/agent/` o `main.py`):**
+- Creado `features.md` con auditoría línea base vs. brecha, diagrama Mermaid de paralelismo, tabla maestra (`FEAT-00` a `FEAT-06` + `FEAT-INT`), fronteras estrictas de archivos, firmas Pydantic v2, planes obligatorios de pruebas unitarias (`tests/unit/`) y funcionales (`tests/functional/`), y protocolo de *handoff*.
+- Creado `todo.md` con leyenda oficial (`[ ]`, `[~]`, `[!]`, `[x]`, `[✓]`), backlog particionado por feature y cola exclusiva `ORCHESTRATOR / INTEGRATOR QUEUE`.
+- Actualizado `AGENTS.md` incorporando la sección *"Flujo de Trabajo Multi-Desarrollador y Protocolo de Integración"*.
+- Reestructurado `Memory.md` (31 líneas, `<= 100`) con cabecera global del integrador y tabla semáforo de 1 fila fija por feature para compartir contexto sin conflictos de `git merge`.
+- Registrada decisión #10 en `docs/DECISIONES_TECNICAS.md`.
+
+**Comprobado con comandos y resultados reales (`DEV` local):**
+- `.venv/bin/python -m pytest -v` -> `7 passed in 3.07s` (no-regresión verificada; código Python intacto).
+- `wc -l Memory.md` -> `31 Memory.md` (cumple límite estricto `<= 100` líneas).
+- `git status -sb` -> solo `features.md`, `todo.md`, `AGENTS.md`, `Memory.md`, `docs/DECISIONES_TECNICAS.md` y `docs/PROJECT_STATUS.md` modificados/creados en rama `docs/arquitectura-multi-dev-features` (los 4 PDFs locales en `docs/academic/` permanecen excluidos de Git).
+
+**No ejecutado / Estado de `DEV` y `TEST`:**
+- No se escribió código de `FEAT-00`..`FEAT-INT` (diferido expresamente a las sesiones de desarrollo por feature).
+- `TEST` (local `56322`/`5679` y Google Cloud): intacto. `DEV`: sin cambios de red/contenedores en este turno.
+
+**Siguiente paso concreto:**
+1. Integrar `docs/arquitectura-multi-dev-features` en `main` vía PR (cuando el usuario lo indique) y lanzar primero **`FEAT-00`** para congelar contratos antes de delegar en paralelo **`FEAT-01`..`FEAT-05`** y **`FEAT-06` (Fase A)**.
