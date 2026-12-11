@@ -229,12 +229,15 @@
   - `[x]` Comprobado el 2026-12-10 en DEV offline desde una copia temporal del árbol sin credenciales locales. `.venv/bin/python -m pytest -q tests/unit/test_feat09_notifications.py tests/functional/test_feat09_notifications.py` → `47 passed in 0.88s`, con SMTP inyectado y `httpx.MockTransport`. `.venv/bin/python -m pytest -q` → `568 passed in 15.73s`, cero fallos y advertencias. `scan_repository_hygiene` sobre ambos conectores → `[]`.
 - **Relevo:** FEAT-INT-2 incorpora `build_dual_notification_tool` y `NOTIFICATION_TOOL_PROMPT_GUIDANCE` en el registro HITL y ejecuta `live_e2e` en DEV. Se preservaron las capturas locales. TEST y PROD sin uso.
 
-### `FEAT-10` — Panel Web de Supervisión Operativa (`FastAPI + Jinja2 + HTMX + SSE`)
-- **Rama:** `feature/feat-10-control-panel` · **Depende de:** `FEAT-07` · **Estado global:** `[ ]`
+### `FEAT-10` — Panel Web de Supervisión Operativa (`Starlette + SSE`, variante A-lite)
+- **Rama:** `feature/feat-10-control-panel` · **Base:** `main` (`9f9db47`) · **Depende de:** `FEAT-07` · **Estado global:** `[x]`
 - **Archivos exclusivos:** `src/panel/**`, `tests/unit/test_feat10_panel.py`, `tests/functional/test_feat10_panel.py`
 - **Tareas:**
-  - `[ ]` Implementar `GraphRuntime`, `AutopilotScheduler` (`seed` + `matrix`), `ThreadInspector` (`build_timeline`), `GuardrailComparator` y rutas FastAPI/HTMX/SSE con CSRF, CSP y HTMX local en `src/panel/`.
-  - `[ ]` Pasar pruebas unitarias y funcionales con `TestClient`.
+  - `[x]` Implementar `GraphRuntime` (candado por hilo, lease de 120 s, almacenamiento `main`/`sandbox` separado, trazas apagadas con cualquier capa OFF), `AutopilotScheduler` (`seed` + `matrix`, arranque en pausa), `SeedCaseDiscovery` compatible con `54322`/`54332`, `build_timeline`, `derive_thread_status`, `GuardrailComparator` y las rutas de §5.4 con CSRF de doble envío, CSP `default-src 'self'`, `X-Frame-Options: DENY` y JS/CSS locales sin CDN.
+  - `[x]` Pasar pruebas unitarias y funcionales con `TestClient`, `ScriptedCaseModel` y `build_sandbox_tools`.
+- **Decisión A-lite:** sin `fastapi` ni `jinja2` en `.venv`; plantillas Python con `html.escape(..., quote=True)` obligatorio y `panel.js` propio en lugar de HTMX.
+- **Evidencia DEV local (2026-12-10):** `.venv/bin/python -m pytest -q` en Python `3.12.16` → `599 passed in 18.70s`, cero advertencias (`568` previas y `31` nuevas). `scan_repository_hygiene([Path('src/panel')])` → `[]`. Verificación manual en navegador con servidor temporal y SQLite aislado: Tick NC-03, aprobación desde la bandeja, Inspector y comparador.
+- **Pendiente para FEAT-INT-2:** cableado granular por capa (hasta entonces, el panel delega con `guardrails_enabled=all_enabled`), registro de la 7.ª herramienta, *pins* y Compose `panel-dev`, y `live_e2e` contra semilla/FastAPI reales. No se ejecutó contra servicios DEV reales. TEST y PROD sin uso.
 
 ### `FEAT-INT-2` — Ensamblaje Final Ola v3 y Suite E2E Realista (`live_e2e`)
 - **Rama:** `feature/feat-int-2-panel-assembly` · **Depende de:** `FEAT-08`, `FEAT-09`, `FEAT-10` · **Estado global:** `[ ]`
