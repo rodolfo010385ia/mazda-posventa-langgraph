@@ -78,6 +78,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Decisión humana al reanudar con --resume (si se omite en terminal interactiva, se solicita).",
     )
     parser.add_argument(
+        "--preview-sha256",
+        help="Huella de la vista previa revisada, obligatoria para aprobar una notificación dual.",
+    )
+    parser.add_argument(
         "--export-graph",
         action="store_true",
         help="Exportar diagrama Mermaid del grafo en docs/architecture.mmd y terminar.",
@@ -163,7 +167,17 @@ def main(argv: list[str] | None = None) -> int:
                     raw = input("¿Aprobar la acción externa? [approved/rejected]: ").strip().lower()
                     decision = "approved" if raw in {"approved", "approve", "si", "sí", "y", "yes"} else "rejected"
 
-                result = graph.invoke(Command(resume={"decision": decision}), config=run_config)
+                resume_value = {"decision": decision}
+                if args.preview_sha256:
+                    resume_value["preview_sha256"] = args.preview_sha256
+                elif decision == "approved" and any(
+                    isinstance(intr.value, dict) and intr.value.get("tool") == "notificar_contacto_sintetico"
+                    for task in getattr(snapshot, "tasks", ())
+                    for intr in getattr(task, "interrupts", ())
+                ):
+                    print("Indica --preview-sha256 con la huella de la vista previa revisada.", file=sys.stderr)
+                    return 2
+                result = graph.invoke(Command(resume=resume_value), config=run_config)
             else:
                 user_text = args.prompt
                 if not user_text:
@@ -212,6 +226,10 @@ def main(argv: list[str] | None = None) -> int:
                             "resume_hint": (
                                 f"python main.py --resume --thread-id {args.thread_id} "
                                 "--decision approved"
+                                + (" --preview-sha256 <huella-revisada>" if any(
+                                    isinstance(item, dict) and item.get("tool") == "notificar_contacto_sintetico"
+                                    for item in interrupts
+                                ) else "")
                             ),
                         },
                         ensure_ascii=False,

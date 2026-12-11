@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
@@ -292,6 +293,7 @@ def record_hitl_audit_event(
     decision: Literal["approved", "rejected"],
     reasons: list[str],
     reviewer_note: str | None = None,
+    reviewer_id: str | None = None,
 ) -> dict[str, Any]:
     """Registra una decisión humana en la bitácora de auditoría de la sucursal.
 
@@ -307,25 +309,36 @@ def record_hitl_audit_event(
     payload: dict[str, Any] = {
         "dealer_code": dealer_code,
         "case_id": case_id,
-        "thread_id": thread_id,
+        "thread_id": mask_pii(thread_id)[0],
+        "thread_sha256": sha256(thread_id.encode()).hexdigest(),
         "tool_name": tool_name,
         "decision": decision,
         "reasons": [mask_pii(reason)[0] for reason in reasons],
         "reviewer_note": None if reviewer_note is None else mask_pii(reviewer_note)[0],
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+    if reviewer_id is not None:
+        payload["reviewer_id"] = mask_pii(reviewer_id)[0]
     store.put(("dealers", dealer_code, "hitl_audit"), f"{case_id}:{uuid4().hex}", payload)
     return payload
 
 
 def load_recent_hitl_decisions(
-    store: BaseStore, dealer_code: str, limit: int = 5
+    store: BaseStore, dealer_code: str, limit: int = 5, *, thread_id: str | None = None,
 ) -> list[dict[str, Any]]:
     """Recupera las decisiones humanas más recientes de la sucursal (la última primero)."""
     if limit <= 0:
         return []
     items = store.search(("dealers", dealer_code, "hitl_audit"), limit=limit)
-    return [item.value for item in items]
+    decisions = [item.value for item in items]
+    if thread_id is None:
+        return decisions
+    digest = sha256(thread_id.encode()).hexdigest()
+    return [
+        decision for decision in decisions
+        if decision.get("thread_sha256", "") == digest
+        or ("thread_sha256" not in decision and decision.get("thread_id") == thread_id)
+    ]
 
 
 def has_active_duplicate_escalation(

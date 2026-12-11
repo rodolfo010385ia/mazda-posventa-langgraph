@@ -14,17 +14,19 @@ RUN apt-get update \
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
-COPY main.py pytest.ini ./
+COPY main.py pytest.ini .env.example ./
 COPY src/ ./src/
 COPY tests/ ./tests/
 COPY infra/seed/ ./infra/seed/
 
 # La suite verifica estas rutas sin incorporar material local al contexto de la imagen.
-RUN mkdir -p /app/data /app/docs/academic /app/evidence \
+RUN mkdir -p /app/data/sandbox /app/docs/academic /app/evidence \
     && adduser --disabled-password --gecos "" appuser \
     && chown -R appuser:appuser /app
 
 USER appuser
+
+EXPOSE 8765
 
 # Modo por defecto en pausa segura; en ejecución interactiva usar:
 #   docker compose -f infra/docker-compose.dev.yml run --rm agent-dev python main.py --mode tick

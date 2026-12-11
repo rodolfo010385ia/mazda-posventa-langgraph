@@ -51,6 +51,12 @@ Construir y validar un **Agente Ambiental de Supervisión Operativa y Escalamien
 - [ ] Capturar las 14 evidencias numeradas y sanitizadas en `evidence/` siguiendo el índice y checklist de higiene de `evidence/README.md`.
 - [x] Completar entregables de reporte (`docs/academic/REPORTE_PROYECTO_U4.md`), matriz de riesgos y evaluación (`docs/academic/MATRIZ_RIESGOS_Y_GUARDRAILS.md`) y guion de demostración de 5–7 min (`docs/academic/GUION_DEMO_5_7_MIN.md`).
 
+### Fase 7 — Ensamblaje local de la Ola v3
+
+- [x] Integrar FEAT-07 a FEAT-10 en `feature/feat-int-2-panel-assembly` desde `ef76a06`. Certificar el panel HITL, el prompt `2.1.0`, la notificación dual en sandbox y los tres guardrails independientes con 607 pruebas verdes en macOS Intel y Docker `linux/amd64`.
+- [x] Certificar `panel-dev` mediante `/healthz`, el resumen offline 9/9 y 40 casos, la higiene del repositorio y el descubrimiento real de casos por MCP en DEV `54322`.
+- [ ] Completar `live_e2e` con FastAPI Posventa en DEV `8000` y entregas Yahoo SMTP y Telegram a destinos de prueba autorizados. La corrida en sandbox registró un pase y tres omisiones.
+
 ---
 
 ## Reglas transversales permanentes

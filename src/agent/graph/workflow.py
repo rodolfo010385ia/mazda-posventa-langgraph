@@ -15,22 +15,32 @@ from langgraph.store.base import BaseStore
 
 from src.agent.config.llm import build_chat_model
 from src.agent.config.settings import AgentSettings
+from src.agent.control.contracts import DeliveryMode, GuardrailConfig
 from src.agent.graph.nodes import (
     build_input_guardrail_node,
     build_persist_memory_node,
     build_supervisor_node,
 )
 from src.agent.graph.state import MazdaAgentState
+from src.agent.guardrails.policy import assert_sandboxed_tools
 from src.agent.guardrails.tool_guard import GuardedToolNode
+from src.agent.memory.sqlite_memory import SqliteLongTermStore
 from src.agent.tools.catalog_rules import build_catalog_rules_tool
 from src.agent.tools.external_ops import build_escalation_alert_tool, build_operational_api_tool
 from src.agent.tools.fastapi_client import build_supervised_fastapi_action_tool
 from src.agent.tools.health_rules import build_health_evaluation_tool
 from src.agent.tools.mcp_postgres import build_mcp_postgres_query_tool
+from src.agent.tools.notifications import build_dual_notification_tool
 
 
-def build_default_tools(settings: AgentSettings) -> list[BaseTool]:
-    """Instancia las seis herramientas autorizadas del agente operativo."""
+def build_default_tools(
+    settings: AgentSettings,
+    store: BaseStore | None = None,
+    *,
+    delivery: DeliveryMode | None = None,
+) -> list[BaseTool]:
+    """Instancia las herramientas operativas y vincula la bitácora de notificaciones."""
+    active_store = store if store is not None else SqliteLongTermStore(":memory:")
     return [
         build_mcp_postgres_query_tool(settings, timeout_seconds=15.0),
         build_operational_api_tool(settings),
@@ -38,6 +48,7 @@ def build_default_tools(settings: AgentSettings) -> list[BaseTool]:
         build_catalog_rules_tool(),
         build_escalation_alert_tool(settings),
         build_supervised_fastapi_action_tool(settings),
+        build_dual_notification_tool(settings, active_store, delivery=delivery),
     ]
 
 
@@ -68,24 +79,28 @@ def build_posventa_graph(
     model: BaseChatModel | None = None,
     tools: list[BaseTool] | None = None,
     guardrails_enabled: bool = True,
+    guardrail_config: GuardrailConfig | None = None,
 ) -> CompiledStateGraph:
     """Compila el StateGraph con guardrails en código, memoria dual e interrupt() HITL."""
-    if not guardrails_enabled and tools is None:
+    cfg = guardrail_config if guardrail_config is not None else GuardrailConfig.from_legacy(guardrails_enabled)
+    if not cfg.all_enabled and tools is None:
         raise ValueError("Desactivar guardrails requiere herramientas explícitas del arnés DEV.")
-    active_tools = tools if tools is not None else build_default_tools(settings)
+    active_tools = tools if tools is not None else build_default_tools(settings, store=store)
+    if not cfg.all_enabled:
+        assert_sandboxed_tools(active_tools)
     active_model = model if model is not None else build_chat_model(settings)
 
     workflow = StateGraph(MazdaAgentState)
     workflow.add_node(
-        "guardrail_entrada", build_input_guardrail_node(guardrails_enabled=guardrails_enabled)
+        "guardrail_entrada", build_input_guardrail_node(guardrails_enabled=cfg.input_guard)
     )
     workflow.add_node(
         "agente_supervisor",
         build_supervisor_node(
-            model=active_model, tools=active_tools, store=store, guardrails_enabled=guardrails_enabled
+            model=active_model, tools=active_tools, store=store, guardrail_config=cfg
         ),
     )
-    workflow.add_node("guarded_tools", GuardedToolNode(active_tools, guardrails_enabled=guardrails_enabled))
+    workflow.add_node("guarded_tools", GuardedToolNode(active_tools, guardrail_config=cfg))
     workflow.add_node("persistir_memoria", build_persist_memory_node(store=store))
 
     workflow.add_edge(START, "guardrail_entrada")

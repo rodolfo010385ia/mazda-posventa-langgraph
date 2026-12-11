@@ -203,43 +203,47 @@
 > **Referencia técnica obligatoria:** `docs/arquitectura/PROPUESTA_PANEL_CONTROL_HITL.md` (§1–§12).
 
 ### `FEAT-07` — Contratos v3 del Panel, Guardrails Granulares y Configuración Yahoo SMTP / Telegram
-- **Rama:** `feature/feat-07-panel-contracts` · **Base:** `main` (`9011440`) · **Estado global:** `[x]`
+- **Rama:** `feature/feat-07-panel-contracts` · **Base:** `main` (`9011440`) · **Estado global:** `[✓]`
 - **Archivos exclusivos:** `src/agent/control/__init__.py`, `src/agent/control/contracts.py`, `src/agent/config/settings.py`, `.env.example`, `pytest.ini`, `tests/unit/test_feat07_panel_contracts.py`, `tests/functional/test_feat07_panel_contracts.py`
 - **Tareas:**
   - `[x]` Implementar los contratos de perfiles, inspector, piloto, comparador, aprobación y notificación dual, más los protocolos `GraphFactory` y `ToolFactory`.
   - `[x]` Extender `AgentSettings` y `.env.example` con aislamiento DEV, listas de destinos autorizados, ajustes de panel y Telegram, SMTP SSL (`465`) o STARTTLS (`587`), y SQLite de sandbox. Registrar `live_e2e` como optativo en `pytest.ini`.
   - `[x]` Pasar `tests/unit/test_feat07_panel_contracts.py` y `tests/functional/test_feat07_panel_contracts.py` junto con las `383` pruebas base.
 - **Evidencia DEV local (2026-12-10):** `.venv/bin/python -m pytest -q` en Python `3.12.16` `x86_64` → `486 passed in 19.53s`, cero advertencias (`383` previas y `103` de FEAT-07). Corrida offline en copia temporal sin el `.env` local. `scan_repository_hygiene([Path('.env.example'), Path('src/agent/control'), Path('src/agent/config/settings.py')])` → `[]`. Las 14 capturas locales se preservaron.
-- **Pendiente:** integrar los contratos con FEAT-08, FEAT-09 y FEAT-10. Las entregas reales en DEV y la corrida `live_e2e` corresponden a `FEAT-INT-2`. TEST y PROD no se usaron.
+- **Integración:** los contratos se ensamblaron en la rama FEAT-INT-2 y se verificó la exclusión de las pruebas `live_e2e` en pytest ordinario.
 
 ### `FEAT-08` — Laboratorio de Guardrails: Política de 5 Candados y *Sandbox Sinks*
-- **Rama:** `feature/feat-08-guardrail-lab` · **Base:** `main` (`9fbd8ab`) · **Depende de:** `FEAT-07` · **Estado global:** `[x]`
+- **Rama:** `feature/feat-08-guardrail-lab` · **Base:** `main` (`9fbd8ab`) · **Depende de:** `FEAT-07` · **Estado global:** `[✓]`
 - **Archivos exclusivos:** `src/agent/guardrails/policy.py`, `src/agent/guardrails/tool_guard.py` *(sin tocar `frozenset`)*, `src/agent/guardrails/input_guard.py`, `src/agent/sandbox/{__init__,sinks,scripted}.py`, `tests/unit/test_feat08_guardrail_lab.py`, `tests/functional/test_feat08_guardrail_lab.py`
 - **Tareas:**
   - `[x]` Implementar la política de perfiles, `SandboxRecorder`, `build_sandbox_tools`, `ScriptedCaseModel` y el soporte de `GuardrailConfig`, vista previa, revisión sanitizada y verificación de `preview_sha256` en `GuardedToolNode`.
   - `[x]` Pasar las pruebas unitarias y funcionales de FEAT-08 y la suite existente. Con autorización del usuario, se etiquetaron los dobles aislados de `tests/functional/test_feat04_guardrails.py` y `tests/suite/langsmith_runner.py`, conservando sus aserciones y el candado para la firma legada.
 - **Evidencia DEV local (2026-12-10):** `.venv/bin/python -m pytest -q` en Python `3.12.16` desde una copia temporal aislada → `521 passed in 21.93s`, cero advertencias (`486` previas y `35` nuevas). Escaneo de higiene de los archivos modificados → `[]`. Los dos `frozenset` coinciden con `9fbd8ab` y se preservaron las 14 capturas locales.
-- **Pendiente para FEAT-INT-2:** cablear la persistencia SQLite del sandbox y el registro atómico de la séptima herramienta en el grafo, y ejecutar `live_e2e` en DEV. La validación de esta rama utilizó E/S simulada. TEST y PROD sin uso.
+- **Integración:** persistencia SQLite del sandbox y registro de la séptima herramienta en FEAT-INT-2. Comparación E2E de cada capa aislada y rechazo de conectores reales al desactivar cualquiera de ellas.
 
 ### `FEAT-09` — Notificación Dual Supervisada (`Yahoo SMTP 465/587` + `Telegram Bot API`)
-- **Rama:** `feature/feat-09-dual-notification` · **Base:** `df609cb` · **Depende de:** `FEAT-07` · **Estado global:** `[x]`
+- **Rama:** `feature/feat-09-dual-notification` · **Base:** `df609cb` · **Depende de:** `FEAT-07` · **Estado global:** `[✓]`
 - **Archivos exclusivos:** `src/agent/tools/telegram_client.py`, `src/agent/tools/notifications.py`, `tests/unit/test_feat09_notifications.py`, `tests/functional/test_feat09_notifications.py`
 - **Tareas:**
   - `[x]` Implementar Telegram con contenido protegido y un reintento acotado por `429`, Yahoo SMTP con SSL implícito o STARTTLS, tres plantillas informativas, vista previa firmada y listas de destinos autorizados. El registro por canal preserva los envíos exitosos y omite datos de contacto en los recibos.
   - `[x]` Comprobado el 2026-12-10 en DEV offline desde una copia temporal del árbol sin credenciales locales. `.venv/bin/python -m pytest -q tests/unit/test_feat09_notifications.py tests/functional/test_feat09_notifications.py` → `47 passed in 0.88s`, con SMTP inyectado y `httpx.MockTransport`. `.venv/bin/python -m pytest -q` → `568 passed in 15.73s`, cero fallos y advertencias. `scan_repository_hygiene` sobre ambos conectores → `[]`.
-- **Relevo:** FEAT-INT-2 incorpora `build_dual_notification_tool` y `NOTIFICATION_TOOL_PROMPT_GUIDANCE` en el registro HITL y ejecuta `live_e2e` en DEV. Se preservaron las capturas locales. TEST y PROD sin uso.
+- **Integración:** FEAT-INT-2 verificó la aprobación con huella, recibos simulados SMTP y Telegram, auditoría de la nota humana y cero despachos ante rechazo. La entrega viva por canal queda pendiente.
 
 ### `FEAT-10` — Panel Web de Supervisión Operativa (`Starlette + SSE`, variante A-lite)
-- **Rama:** `feature/feat-10-control-panel` · **Base:** `main` (`9f9db47`) · **Depende de:** `FEAT-07` · **Estado global:** `[x]`
+- **Rama:** `feature/feat-10-control-panel` · **Base:** `main` (`9f9db47`) · **Depende de:** `FEAT-07` · **Estado global:** `[✓]`
 - **Archivos exclusivos:** `src/panel/**`, `tests/unit/test_feat10_panel.py`, `tests/functional/test_feat10_panel.py`
 - **Tareas:**
   - `[x]` Implementar `GraphRuntime` (candado por hilo, lease de 120 s, almacenamiento `main`/`sandbox` separado, trazas apagadas con cualquier capa OFF), `AutopilotScheduler` (`seed` + `matrix`, arranque en pausa), `SeedCaseDiscovery` compatible con `54322`/`54332`, `build_timeline`, `derive_thread_status`, `GuardrailComparator` y las rutas de §5.4 con CSRF de doble envío, CSP `default-src 'self'`, `X-Frame-Options: DENY` y JS/CSS locales sin CDN.
   - `[x]` Pasar pruebas unitarias y funcionales con `TestClient`, `ScriptedCaseModel` y `build_sandbox_tools`.
 - **Decisión A-lite:** sin `fastapi` ni `jinja2` en `.venv`; plantillas Python con `html.escape(..., quote=True)` obligatorio y `panel.js` propio en lugar de HTMX.
 - **Evidencia DEV local (2026-12-10):** `.venv/bin/python -m pytest -q` en Python `3.12.16` → `599 passed in 18.70s`, cero advertencias (`568` previas y `31` nuevas). `scan_repository_hygiene([Path('src/panel')])` → `[]`. Verificación manual en navegador con servidor temporal y SQLite aislado: Tick NC-03, aprobación desde la bandeja, Inspector y comparador.
-- **Pendiente para FEAT-INT-2:** cableado granular por capa (hasta entonces, el panel delega con `guardrails_enabled=all_enabled`), registro de la 7.ª herramienta, *pins* y Compose `panel-dev`, y `live_e2e` contra semilla/FastAPI reales. No se ejecutó contra servicios DEV reales. TEST y PROD sin uso.
+- **Integración:** FEAT-INT-2 conectó el panel al grafo granular, verificó `panel-dev` mediante `/healthz` y comprobó el descubrimiento vivo por MCP. Se conservaron las dependencias fijadas de A-lite.
 
 ### `FEAT-INT-2` — Ensamblaje Final Ola v3 y Suite E2E Realista (`live_e2e`)
-- **Rama:** `feature/feat-int-2-panel-assembly` · **Depende de:** `FEAT-08`, `FEAT-09`, `FEAT-10` · **Estado global:** `[ ]`
+- **Rama:** `feature/feat-int-2-panel-assembly` · **Base:** `ef76a06` · **Depende de:** `FEAT-08`, `FEAT-09`, `FEAT-10` · **Estado global:** `[✓]` integrado localmente.
 - **Tareas:**
-  - `[ ]` Conectar `GuardrailConfig` por capa en `nodes.py`/`workflow.py`, registrar atómicamente `notificar_contacto_sintetico` (7.ª herramienta, `PROMPT_VERSION="2.1.0"`), fijar *pins* ligeros de `fastapi`/`jinja2` en `requirements.txt`, actualizar `Dockerfile`/`docker-compose.dev.yml` (`panel-dev`, sin `mailpit`) y certificar `test_panel_integrated.py` + `test_live_dev_e2e.py` (`@pytest.mark.live_e2e`).
+  - `[✓]` Conectar `GuardrailConfig` por capa, registrar la séptima herramienta y el prompt `2.1.0`, auditar al revisor y ensamblar el panel A-lite con `panel-dev`.
+  - `[✓]` Certificar `.venv/bin/python -m pytest -q` en copia aislada (`607 passed, 4 deselected`) y `docker build --platform linux/amd64 -t mazda-posventa-langgraph:dev .` seguido de `docker run --rm mazda-posventa-langgraph:dev python -m pytest -q` (mismo resultado). Ambas corridas tuvieron cero fallos y advertencias.
+  - `[✓]` Verificar `--offline-summary` (9/9 y 40 casos, `0/20 → 20/20` bloqueos), higiene `[]`, `/healthz` de Compose y exportación Mermaid idéntica.
+  - `[✓]` Incorporar cuatro pruebas `live_e2e`. Con `NOTIFY_DELIVERY_MODE=sandbox .venv/bin/python -m pytest -m live_e2e -v -rs --tb=short`, MCP y descubrimiento pasaron en DEV `54322`. FastAPI Posventa se omitió porque `/health` en `8000` devolvió 404 y las dos pruebas de entrega se omitieron en modo sandbox.
+- **Pendiente optativo:** completar FastAPI y los dos canales reales cuando estén disponibles y autorizados los destinos. TEST y PROD sin uso. Se preservaron 14 capturas locales.

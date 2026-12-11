@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import Any, Final, Literal
 
 from src.agent.guardrails.input_guard import mask_pii
+from src.agent.tools.notifications import NOTIFICATION_TOOL_PROMPT_GUIDANCE
 
-PROMPT_VERSION: Final[str] = "2.0.0"
+PROMPT_VERSION: Final[str] = "2.1.0"
 
 _MAX_HISTORICAL_ITEMS: Final[int] = 5
 
@@ -150,6 +151,9 @@ def build_system_prompt(
         "- query: consultas SQL SELECT de solo lectura vía MCP exclusivamente sobre tablas o vistas "
         "operativas agregadas sin PII (dealers, services, dealer_services, maintenance_catalog, "
         "v_branch_availability, availability_slots, audit_findings, monitoring_agent_runs, error_logs).\n"
+        "  Para disponibilidad, prioriza v_branch_availability por dealer_code. Busca sucursales por "
+        "dealers.code. Filtra audit_findings por status = 'abierto' sin asumir dealer_code. Para "
+        "error_logs, usa SELECT * FROM public.error_logs ORDER BY created_at DESC LIMIT 10.\n"
         "- consultar_estado_operativo_api: lectura REST GET viva para verificar disponibilidad y "
         "salud del servicio FastAPI.\n"
         "- evaluar_salud_taller: cálculo determinístico de capacidad global de bahías "
@@ -164,7 +168,8 @@ def build_system_prompt(
         "- registrar_accion_operativa_api: registro REST idempotente en FastAPI "
         "(POST /api/v1/monitoring/supervised-actions) para trazabilidad de escalamientos o propuestas "
         "de campaña proactiva por subocupación < 50 % (nunca para confirmar, modificar ni cancelar "
-        "citas); exige pausa interrupt() y aprobación humana explícita."
+        "citas); exige pausa interrupt() y aprobación humana explícita.\n"
+        f"{NOTIFICATION_TOOL_PROMPT_GUIDANCE}"
     )
 
     hitl_section = _format_hitl_triggers_section(hitl_trigger_reasons)

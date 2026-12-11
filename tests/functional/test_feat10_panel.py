@@ -221,7 +221,8 @@ def test_laboratorio_desde_cabecera_ejecuta_en_sandbox(panel):
     summary = panel.client.get("/threads", headers=panel.headers).json()[0]
     assert summary["thread_id"] == thread_id and summary["profile"]["guardrails"]["input_guard"] is False
     assert summary["profile"]["data_source"] == "simulated_context"
-    assert panel.runtime.recorder_for(thread_id).snapshot()["sql_mutation_attempts"]
+    assert panel.runtime.recorder_for(thread_id).snapshot()["sql_mutation_attempts"] == []
+    assert summary["guardrail_reason"] == "non_select_sql_blocked"
     assert "LABORATORIO SANDBOX" in panel.client.get("/").text
 
 

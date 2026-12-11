@@ -123,7 +123,7 @@ def test_auditoria_saludable_y_catalogo_express(settings):
     with open_graph(settings, model, replacements) as (graph, store):
         result = graph.invoke(request(text=f"Revisa SYN-064 con el contacto {EMAIL}."), config=cfg)
         assert not graph.get_state(cfg).next
-        assert result["prompt_version"] == "2.0.0"
+        assert result["prompt_version"] == "2.1.0"
         assert result["health_snapshot"]["status"] == "normal"
         assert result["catalog_snapshot"]["service_code"] == "S1"
         assert result["catalog_snapshot"]["estimated_minutes"] == 45
@@ -275,7 +275,7 @@ def test_entrada_vacia_se_resuelve_sin_invocar_modelo(settings, text):
         assert user_message.content == ""
         assert "consulta operativa" in response.content
         assert not result["guardrail_blocked"]
-        assert result["prompt_version"] == "2.0.0"
+        assert result["prompt_version"] == "2.1.0"
         assert model.invocations == 0
 
 
@@ -329,15 +329,15 @@ def test_cli_inicializa_estado_y_metadatos_de_traza(settings, monkeypatch, capsy
     assert capsys.readouterr().out.strip() == "Auditoría completa."
     assert recorded["state"]["catalog_snapshot"] is None
     assert recorded["state"]["hitl_trigger_reasons"] == []
-    assert recorded["state"]["prompt_version"] == "2.0.0"
-    assert recorded["config"]["tags"] == ["limite", "mode:tick", "env:dev", "prompt:v2.0.0"]
+    assert recorded["state"]["prompt_version"] == "2.1.0"
+    assert recorded["config"]["tags"] == ["limite", "mode:tick", "env:dev", "prompt:v2.1.0"]
     assert recorded["config"]["metadata"] == {
         "case_id": "[EMAIL_REDACTED]",
         "dealer_code": DEALER,
         "env_name": "dev",
         "mode": "tick",
         "model_name": "gemini-2.5-flash",
-        "prompt_version": "2.0.0",
+        "prompt_version": "2.1.0",
         "provider": "google",
         "tag": "limite",
         "temperature": "0.0",
