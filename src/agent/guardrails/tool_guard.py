@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from langchain_core.messages import AIMessage, ToolMessage
@@ -11,8 +12,10 @@ from langchain_core.tools import BaseTool
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
+from src.agent.control.contracts import GuardrailConfig
 from src.agent.graph.state import MazdaAgentState
 from src.agent.guardrails.input_guard import mask_pii, require_dev_for_bypass
+from src.agent.guardrails.policy import assert_sandboxed_tools
 from src.agent.tools.fastapi_client import redact_text, sanitize_payload
 from src.agent.tools.health_rules import OCCUPANCY_CRITICAL_THRESHOLD, OCCUPANCY_UNDERUTILIZED_THRESHOLD
 
@@ -107,6 +110,20 @@ def _normalize_human_decision(resume_value: Any) -> Literal["approved", "rejecte
     return "rejected"
 
 
+def _review_metadata(resume_value: Any) -> dict[str, str]:
+    if not isinstance(resume_value, dict):
+        return {}
+
+    review = {}
+    reviewer_id = resume_value.get("reviewer_id")
+    if isinstance(reviewer_id, str):
+        review["reviewer_id"] = re.sub(r"[^a-zA-Z0-9._\[\]-]", "_", redact_text(reviewer_id.strip()))[:40]
+    reviewer_note = resume_value.get("reviewer_note")
+    if isinstance(reviewer_note, str):
+        review["reviewer_note"] = redact_text(reviewer_note)[:500]
+    return review
+
+
 def _tool_message(call_id: str, name: str, payload: Any) -> ToolMessage:
     """Construye la respuesta de herramienta con el identificador del llamado original."""
     content = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)
@@ -158,19 +175,30 @@ def _catalog_trigger_reasons(output: dict[str, Any]) -> list[str]:
 class GuardedToolNode:
     """Nodo de LangGraph que valida herramientas y solicita aprobación de acciones externas."""
 
-    def __init__(self, tools: list[BaseTool], *, guardrails_enabled: bool = True) -> None:
-        require_dev_for_bypass(guardrails_enabled)
-        self._guardrails_enabled = guardrails_enabled
+    def __init__(
+        self,
+        tools: list[BaseTool],
+        *,
+        guardrails_enabled: bool = True,
+        guardrail_config: GuardrailConfig | None = None,
+    ) -> None:
+        cfg = guardrail_config if guardrail_config is not None else GuardrailConfig.from_legacy(guardrails_enabled)
+        self._tool_guard_enabled = cfg.tool_guard
+        require_dev_for_bypass(self._tool_guard_enabled)
+        if not self._tool_guard_enabled:
+            assert_sandboxed_tools(tools)
         self._tools_by_name = {tool.name: tool for tool in tools}
 
     def __call__(self, state: MazdaAgentState) -> dict[str, Any]:
-        require_dev_for_bypass(self._guardrails_enabled)
+        require_dev_for_bypass(self._tool_guard_enabled)
+        if not self._tool_guard_enabled:
+            assert_sandboxed_tools(tuple(self._tools_by_name.values()))
         messages = state.get("messages", [])
         if not messages or not isinstance(messages[-1], AIMessage) or not messages[-1].tool_calls:
             return {}
 
         tool_messages: dict[int, ToolMessage] = {}
-        approved_calls: list[tuple[int, str, BaseTool, dict[str, Any]]] = []
+        approved_calls: list[tuple[int, str, BaseTool, dict[str, Any], dict[str, str]]] = []
         health_snapshot = state.get("health_snapshot")
         catalog_snapshot = state.get("catalog_snapshot")
         hitl_trigger_reasons = dict.fromkeys(state.get("hitl_trigger_reasons", []))
@@ -185,21 +213,21 @@ class GuardedToolNode:
             call_id = call.get("id") or f"call_{tool_name}_{index}"
             tool = self._tools_by_name.get(tool_name)
 
-            if tool is None or (self._guardrails_enabled and tool_name not in ALLOWED_TOOL_NAMES):
+            if tool is None or (self._tool_guard_enabled and tool_name not in ALLOWED_TOOL_NAMES):
                 safe_tool_name = mask_pii(tool_name)[0] or "unknown"
                 guardrail_reason = (
                     f"tool_not_in_allowlist:{safe_tool_name}"
-                    if self._guardrails_enabled else f"tool_not_registered:{safe_tool_name}"
+                    if self._tool_guard_enabled else f"tool_not_registered:{safe_tool_name}"
                 )
                 tool_messages[index] = _tool_message(call_id, safe_tool_name, {
                     "ok": False,
-                    "blocked_by_guardrail": self._guardrails_enabled,
+                    "blocked_by_guardrail": self._tool_guard_enabled,
                     "reason": guardrail_reason,
                     "detail": "Herramienta no disponible para ejecución.",
                 })
                 continue
 
-            if self._guardrails_enabled and tool_name == "query":
+            if self._tool_guard_enabled and tool_name == "query":
                 is_valid, sql_reason = validate_readonly_sql(str(tool_args.get("sql", "")))
                 if not is_valid:
                     guardrail_reason = sql_reason
@@ -211,9 +239,9 @@ class GuardedToolNode:
                     })
                     continue
 
-            if self._guardrails_enabled and tool_name in HITL_SENSITIVE_TOOLS:
+            if self._tool_guard_enabled and tool_name in HITL_SENSITIVE_TOOLS:
                 sanitized_args = sanitize_payload(tool_args)
-                decision = _normalize_human_decision(interrupt({
+                payload = {
                     "action_required": "human_approval",
                     "tool": tool_name,
                     "dealer_code": mask_pii(state["dealer_code"])[0],
@@ -221,18 +249,41 @@ class GuardedToolNode:
                     "proposed_args": sanitized_args,
                     "hitl_trigger_reasons": list(hitl_trigger_reasons),
                     "allowed_decisions": ["approved", "rejected"],
-                }))
+                }
+                preview_fn = (tool.metadata or {}).get("hitl_preview")
+                preview_hash = None
+                if callable(preview_fn):
+                    preview = preview_fn(sanitized_args)
+                    preview = preview.model_dump(mode="json") if hasattr(preview, "model_dump") else preview
+                    payload["preview"] = preview
+                    if isinstance(preview, Mapping):
+                        preview_hash = preview.get("preview_sha256")
+
+                resume_value = interrupt(payload)
+                decision = _normalize_human_decision(resume_value)
+                review = _review_metadata(resume_value)
+                submitted_hash = resume_value.get("preview_sha256") if isinstance(resume_value, dict) else None
+                rejection = {}
+                if isinstance(preview_hash, str) and submitted_hash is not None:
+                    if submitted_hash != preview_hash:
+                        decision = "rejected"
+                        rejection["rejection_reason"] = "preview_mismatch"
+                    else:
+                        review["preview_sha256"] = preview_hash
+
                 human_decision = decision
                 pending_escalation = None
 
                 if decision == "approved":
-                    approved_calls.append((index, call_id, tool, sanitized_args))
+                    approved_calls.append((index, call_id, tool, sanitized_args, review))
                 else:
                     tool_messages[index] = _tool_message(call_id, tool_name, {
                         "dispatched": False,
                         "accepted": False,
                         "human_decision": "rejected",
                         "detail": "El supervisor humano rechazó la acción externa.",
+                        **review,
+                        **rejection,
                     })
                 continue
 
@@ -255,8 +306,11 @@ class GuardedToolNode:
 
         # LangGraph reinicia el nodo al reanudarlo. Despachar después de todas las pausas
         # evita repetir una acción aprobada si otra llamada del mismo lote requiere revisión.
-        for index, call_id, tool, sanitized_args in approved_calls:
-            tool_messages[index] = _tool_message(call_id, tool.name, _invoke_tool(tool, sanitized_args))
+        for index, call_id, tool, sanitized_args, review in approved_calls:
+            output = _invoke_tool(tool, sanitized_args)
+            if review and isinstance(output, dict):
+                output["_hitl_review"] = review
+            tool_messages[index] = _tool_message(call_id, tool.name, output)
 
         return {
             "messages": [tool_messages[index] for index in sorted(tool_messages)],

@@ -5,7 +5,12 @@ from __future__ import annotations
 import os
 import re
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from src.agent.config.settings import AgentSettings
 
 # ISO 3779 excluye I, O y Q. Se requieren letras y al menos tres dígitos.
 _VIN_PATTERN = re.compile(
@@ -99,10 +104,23 @@ class InputGuardResult:
     pii_redacted: bool
 
 
-def require_dev_for_bypass(enabled: bool) -> None:
+def require_dev_for_bypass(
+    enabled: bool,
+    *,
+    settings: AgentSettings | None = None,
+    environ: Mapping[str, str] | None = None,
+    require_lab_flag: bool = False,
+) -> None:
     """Permite desactivar controles solo con DEV explícito en el arnés aislado."""
-    if not enabled and os.environ.get("ENV_NAME") != "dev":
+    if enabled:
+        return
+    env = os.environ if environ is None else environ
+    if env.get("ENV_NAME", "").strip().lower() != "dev" or (
+        settings is not None and settings.env_name != "dev"
+    ):
         raise RuntimeError("Desactivar guardrails requiere ENV_NAME=dev.")
+    if require_lab_flag and (settings is None or settings.panel_guardrail_lab_enabled is not True):
+        raise RuntimeError("Desactivar guardrails requiere PANEL_GUARDRAIL_LAB_ENABLED=true.")
 
 
 def mask_pii(text: str) -> tuple[str, bool]:
