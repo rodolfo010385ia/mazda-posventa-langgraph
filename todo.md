@@ -222,11 +222,12 @@
 - **Pendiente para FEAT-INT-2:** cablear la persistencia SQLite del sandbox y el registro atómico de la séptima herramienta en el grafo, y ejecutar `live_e2e` en DEV. La validación de esta rama utilizó E/S simulada. TEST y PROD sin uso.
 
 ### `FEAT-09` — Notificación Dual Supervisada (`Yahoo SMTP 465/587` + `Telegram Bot API`)
-- **Rama:** `feature/feat-09-dual-notification` · **Depende de:** `FEAT-07` · **Estado global:** `[ ]`
+- **Rama:** `feature/feat-09-dual-notification` · **Base:** `df609cb` · **Depende de:** `FEAT-07` · **Estado global:** `[x]`
 - **Archivos exclusivos:** `src/agent/tools/telegram_client.py`, `src/agent/tools/notifications.py`, `tests/unit/test_feat09_notifications.py`, `tests/functional/test_feat09_notifications.py`
 - **Tareas:**
-  - `[ ]` Implementar `TelegramBotClient` (redacción de token, sin `parse_mode`, `protect_content=true`, manejo `429`/`403`) y `notifications.py` (3 plantillas no comprometedoras, `render_preview` con `sha256`, `dispatch` idempotente con soporte Yahoo SMTP `465 SSL` y `587 STARTTLS`, *allowlists* y recibos con `[EMAIL_REDACTED]`).
-  - `[ ]` Pasar pruebas unitarias y funcionales (`smtplib` parcheado + `httpx.MockTransport`).
+  - `[x]` Implementar Telegram con contenido protegido y un reintento acotado por `429`, Yahoo SMTP con SSL implícito o STARTTLS, tres plantillas informativas, vista previa firmada y listas de destinos autorizados. El registro por canal preserva los envíos exitosos y omite datos de contacto en los recibos.
+  - `[x]` Comprobado el 2026-12-10 en DEV offline desde una copia temporal del árbol sin credenciales locales. `.venv/bin/python -m pytest -q tests/unit/test_feat09_notifications.py tests/functional/test_feat09_notifications.py` → `47 passed in 0.88s`, con SMTP inyectado y `httpx.MockTransport`. `.venv/bin/python -m pytest -q` → `568 passed in 15.73s`, cero fallos y advertencias. `scan_repository_hygiene` sobre ambos conectores → `[]`.
+- **Relevo:** FEAT-INT-2 incorpora `build_dual_notification_tool` y `NOTIFICATION_TOOL_PROMPT_GUIDANCE` en el registro HITL y ejecuta `live_e2e` en DEV. Se preservaron las capturas locales. TEST y PROD sin uso.
 
 ### `FEAT-10` — Panel Web de Supervisión Operativa (`FastAPI + Jinja2 + HTMX + SSE`)
 - **Rama:** `feature/feat-10-control-panel` · **Depende de:** `FEAT-07` · **Estado global:** `[ ]`
