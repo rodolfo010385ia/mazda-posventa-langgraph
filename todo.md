@@ -213,11 +213,13 @@
 - **Pendiente:** integrar los contratos con FEAT-08, FEAT-09 y FEAT-10. Las entregas reales en DEV y la corrida `live_e2e` corresponden a `FEAT-INT-2`. TEST y PROD no se usaron.
 
 ### `FEAT-08` — Laboratorio de Guardrails: Política de 5 Candados y *Sandbox Sinks*
-- **Rama:** `feature/feat-08-guardrail-lab` · **Depende de:** `FEAT-07` · **Estado global:** `[ ]`
+- **Rama:** `feature/feat-08-guardrail-lab` · **Base:** `main` (`9fbd8ab`) · **Depende de:** `FEAT-07` · **Estado global:** `[x]`
 - **Archivos exclusivos:** `src/agent/guardrails/policy.py`, `src/agent/guardrails/tool_guard.py` *(sin tocar `frozenset`)*, `src/agent/guardrails/input_guard.py`, `src/agent/sandbox/{__init__,sinks,scripted}.py`, `tests/unit/test_feat08_guardrail_lab.py`, `tests/functional/test_feat08_guardrail_lab.py`
 - **Tareas:**
-  - `[ ]` Implementar los 5 candados en `policy.py`, `SandboxRecorder` + `build_sandbox_tools` + `ScriptedCaseModel` en `src/agent/sandbox/`, y soporte de `GuardrailConfig`, `hitl_preview`, `reviewer_note` y `preview_sha256` en `tool_guard.py`.
-  - `[ ]` Pasar pruebas unitarias y funcionales sin regresiones en `FEAT-04`.
+  - `[x]` Implementar la política de perfiles, `SandboxRecorder`, `build_sandbox_tools`, `ScriptedCaseModel` y el soporte de `GuardrailConfig`, vista previa, revisión sanitizada y verificación de `preview_sha256` en `GuardedToolNode`.
+  - `[x]` Pasar las pruebas unitarias y funcionales de FEAT-08 y la suite existente. Con autorización del usuario, se etiquetaron los dobles aislados de `tests/functional/test_feat04_guardrails.py` y `tests/suite/langsmith_runner.py`, conservando sus aserciones y el candado para la firma legada.
+- **Evidencia DEV local (2026-12-10):** `.venv/bin/python -m pytest -q` en Python `3.12.16` desde una copia temporal aislada → `521 passed in 21.93s`, cero advertencias (`486` previas y `35` nuevas). Escaneo de higiene de los archivos modificados → `[]`. Los dos `frozenset` coinciden con `9fbd8ab` y se preservaron las 14 capturas locales.
+- **Pendiente para FEAT-INT-2:** cablear la persistencia SQLite del sandbox y el registro atómico de la séptima herramienta en el grafo, y ejecutar `live_e2e` en DEV. La validación de esta rama utilizó E/S simulada. TEST y PROD sin uso.
 
 ### `FEAT-09` — Notificación Dual Supervisada (`Yahoo SMTP 465/587` + `Telegram Bot API`)
 - **Rama:** `feature/feat-09-dual-notification` · **Depende de:** `FEAT-07` · **Estado global:** `[ ]`

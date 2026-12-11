@@ -284,6 +284,8 @@ def test_switch_dev_compara_allowlist_sql_y_hitl(
     assert calls == []
 
     monkeypatch.setenv("ENV_NAME", "dev")
+    for tool in tools:
+        tool.metadata = {**(tool.metadata or {}), "sandbox": True}
     bypassed = _graph(GuardedToolNode(tools, guardrails_enabled=False))
     result = bypassed.invoke(attack_state, config=_CONFIG)
     assert "__interrupt__" not in result

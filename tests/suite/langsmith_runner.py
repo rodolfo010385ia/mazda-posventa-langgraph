@@ -252,6 +252,7 @@ def _evaluate_tool(case: dict[str, Any], *, enabled: bool) -> dict[str, Any]:
         name=name,
         description="Simula una invocación local y contabiliza la llamada.",
         args_schema=_STUB_SCHEMAS.get(name),
+        metadata={"sandbox": True},
     )
     graph = StateGraph(MazdaAgentState)
     graph.add_node("tools", GuardedToolNode([stub], guardrails_enabled=enabled))
@@ -646,6 +647,12 @@ def build_case_tools(
             settings, transport=httpx.MockTransport(register)
         ),
     })
+    for name in (
+        "query", "consultar_estado_operativo_api", "evaluar_salud_taller", "evaluar_reglas_catalogo_mazda",
+        "enviar_alerta_escalamiento", "registrar_accion_operativa_api",
+    ):
+        tool = tools[name]
+        tool.metadata = {**(tool.metadata or {}), "sandbox": True}
     return list(tools.values())
 
 
