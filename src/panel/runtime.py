@@ -131,18 +131,13 @@ def default_graph_factory(
     *,
     model: BaseChatModel | None = None,
 ) -> CompiledStateGraph:
-    """Delegado en ``build_posventa_graph``; usa ``guardrail_config`` cuando el grafo lo admita."""
+    """Compila el grafo con la configuración de guardrails del perfil."""
     from src.agent.graph.workflow import build_posventa_graph
 
-    kwargs: dict[str, Any] = {
-        "settings": settings, "store": store, "checkpointer": checkpointer, "model": model, "tools": tools,
-    }
-    if "guardrail_config" in inspect.signature(build_posventa_graph).parameters:
-        kwargs["guardrail_config"] = profile.guardrails
-    else:
-        # Hasta el cableado por capa, cualquier capa apagada desactiva el conjunto completo.
-        kwargs["guardrails_enabled"] = profile.guardrails.all_enabled
-    return build_posventa_graph(**kwargs)
+    return build_posventa_graph(
+        settings=settings, store=store, checkpointer=checkpointer, model=model, tools=tools,
+        guardrail_config=profile.guardrails,
+    )
 
 
 def default_tool_factory(
@@ -150,10 +145,12 @@ def default_tool_factory(
     settings: AgentSettings,
     context: Mapping[str, Any] | None,
     recorder: SandboxRecorder | None,
+    *,
+    store: BaseStore | None = None,
 ) -> list[BaseTool]:
     from src.agent.guardrails.policy import build_tools_for_profile
 
-    return build_tools_for_profile(profile, settings, context=context, recorder=recorder)
+    return build_tools_for_profile(profile, settings, context=context, recorder=recorder, store=store)
 
 
 def build_case_input(case: CaseSpec) -> dict[str, Any]:
@@ -217,6 +214,10 @@ class GraphRuntime:
         self.bus = event_bus or EventBus()
         self._graph_factory = graph_factory
         self._tool_factory = tool_factory
+        try:
+            self._tool_factory_accepts_store = "store" in inspect.signature(tool_factory).parameters
+        except (TypeError, ValueError):
+            self._tool_factory_accepts_store = False
         self._model_factory = model_factory or default_model_factory(settings)
         self._environ = environ
         self._lease_ttl = lease_ttl_seconds
@@ -410,7 +411,8 @@ class GraphRuntime:
             try:
                 recorder = self._recorders.setdefault(thread_id, SandboxRecorder()) if profile.storage == "sandbox" else None
                 context = {**(case.simulated_context or {}), "dealer_code": case.dealer_code}
-                tools = self._tool_factory(profile, self.settings, context, recorder)
+                tool_options = {"store": storage.store} if self._tool_factory_accepts_store else {}
+                tools = self._tool_factory(profile, self.settings, context, recorder, **tool_options)
                 model = self._model_factory(profile, case)
                 graph = self._compile(profile, storage, tools, model)
                 with self._tracing(profile, case, thread_id):
@@ -529,10 +531,9 @@ class GraphRuntime:
              "created_at": item.created_at, "next": list(item.next)}
             for item in reader.get_state_history(self._config(thread_id))
         ]
-        audits = [
-            item for item in load_recent_hitl_decisions(storage.store, str(values.get("dealer_code") or summary.dealer_code), limit=50)
-            if item.get("thread_id") == thread_id
-        ]
+        audits = load_recent_hitl_decisions(
+            storage.store, str(values.get("dealer_code") or summary.dealer_code), limit=50, thread_id=thread_id,
+        )
         incident = storage.store.get(("dealers", summary.dealer_code, "incidents"), summary.case_id)
         state = {key: value for key, value in values.items() if key != "messages"}
         state["messages"] = [{"type": message.type, "content": str(message.content)} for message in values.get("messages", [])]

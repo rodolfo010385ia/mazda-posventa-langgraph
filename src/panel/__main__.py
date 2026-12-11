@@ -6,6 +6,8 @@ import argparse
 import logging
 import sys
 
+from dotenv import load_dotenv
+
 from src.agent.config.settings import get_settings
 
 
@@ -18,6 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    load_dotenv()
     settings = get_settings()
     if settings.env_name != "dev":
         print("El panel se niega a arrancar: requiere ENV_NAME=dev.", file=sys.stderr)

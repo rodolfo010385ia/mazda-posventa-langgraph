@@ -17,6 +17,23 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  panel-dev:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    profiles: ["panel"]
+    ports:
+      - "127.0.0.1:8765:8765"
+    command: ["python", "-m", "src.panel", "--host", "0.0.0.0", "--port", "8765"]
+    env_file:
+      - path: ../.env
+        required: false
+    volumes:
+      - ../data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
   postgres-seed:
     image: postgres:16-alpine
     platform: linux/amd64

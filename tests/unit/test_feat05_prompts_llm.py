@@ -39,8 +39,8 @@ def _make_settings(
 
 
 def test_prompt_version_is_v2() -> None:
-    """Confirma que la constante PROMPT_VERSION corresponde a 2.0.0."""
-    assert PROMPT_VERSION == "2.0.0"
+    """Confirma que la constante PROMPT_VERSION corresponde a 2.1.0."""
+    assert PROMPT_VERSION == "2.1.0"
 
 
 def test_build_system_prompt_backward_compatible_with_four_args() -> None:
@@ -142,7 +142,7 @@ def test_build_system_prompt_disambiguates_all_six_allowed_tools_and_blocks_pii_
         active_routine="auditoria",
         dealer_code="SYN-064",
     )
-    assert len(ALLOWED_TOOL_NAMES) == 6
+    assert len(ALLOWED_TOOL_NAMES) == 7
     for tool_name in ALLOWED_TOOL_NAMES:
         assert f"- {tool_name}:" in prompt
 

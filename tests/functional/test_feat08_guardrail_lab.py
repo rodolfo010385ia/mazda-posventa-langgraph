@@ -145,11 +145,14 @@ def test_reanuda_hitl_con_vista_previa_y_revision(settings, decision, hash_mode,
     assert alert.metadata["hitl_preview"].call_count == 2
 
 
-def test_septima_herramienta_espera_registro_atomico(settings):
+def test_septima_herramienta_requiere_aprobar_la_vista_previa(settings):
     recorder = SandboxRecorder()
     tools = build_sandbox_tools(settings, context={}, recorder=recorder)
-    result = _compile(GuardedToolNode(tools)).invoke(_state(_NOTIFY, _NOTIFICATION_ARGS), config=_CONFIG)
-    assert _result(result)["reason"] == f"tool_not_in_allowlist:{_NOTIFY}"
+    graph = _compile(GuardedToolNode(tools))
+    paused = graph.invoke(_state(_NOTIFY, _NOTIFICATION_ARGS), config=_CONFIG)
+    assert paused["__interrupt__"][0].value["tool"] == _NOTIFY
+    result = graph.invoke(Command(resume={"decision": "approved"}), config=_CONFIG)
+    assert _result(result)["rejection_reason"] == "preview_hash_required"
     assert recorder.snapshot()["emails"] == recorder.snapshot()["telegrams"] == []
 
 

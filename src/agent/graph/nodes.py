@@ -11,6 +11,7 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 from langgraph.store.base import BaseStore
 
+from src.agent.control.contracts import GuardrailConfig
 from src.agent.graph.state import MazdaAgentState
 from src.agent.guardrails.input_guard import inspect_user_input, mask_pii
 from src.agent.guardrails.output_guard import inspect_agent_output
@@ -87,7 +88,7 @@ def build_supervisor_node(
     tools: list[BaseTool],
     store: BaseStore,
     *,
-    guardrails_enabled: bool = True,
+    guardrail_config: GuardrailConfig,
 ) -> Callable[[MazdaAgentState], dict[str, Any]]:
     """Construye el nodo de razonamiento que coordina auditoría y escalamiento."""
     bound_model = model.bind_tools(tools)
@@ -131,14 +132,14 @@ def build_supervisor_node(
                 clean_text, _ = inspect_agent_output(
                     response.content,
                     human_decision=state.get("human_decision"),
-                    enabled=guardrails_enabled,
+                    enabled=guardrail_config.output_guard,
                 )
-            elif response.content and guardrails_enabled:
+            elif response.content and guardrail_config.output_guard:
                 clean_text, _ = mask_pii(response.content)
             if clean_text != response.content:
                 response = response.model_copy(update={"content": clean_text})
 
-        if isinstance(response, AIMessage) and response.tool_calls and guardrails_enabled:
+        if isinstance(response, AIMessage) and response.tool_calls and guardrail_config.tool_guard:
             clean_calls = [
                 {**call, "args": sanitize_payload(call["args"])} for call in response.tool_calls
             ]
@@ -193,7 +194,7 @@ def build_persist_memory_node(
                 state,
                 dealer_code=dealer_code,
                 case_id=case_id,
-                thread_id=mask_pii(str(thread_id))[0],
+                thread_id=str(thread_id),
             )
         return {}
 
@@ -236,7 +237,10 @@ def _record_turn_decisions(
         if output.get("blocked_by_guardrail"):
             continue
         decision = "rejected" if output.get("human_decision") == "rejected" else "approved"
-        summary = call["args"].get("summary")
+        review = output if decision == "rejected" else output.get("_hitl_review")
+        review = review if isinstance(review, dict) else {}
+        reviewer_id = review.get("reviewer_id")
+        note = review.get("reviewer_note", call["args"].get("summary"))
         record_hitl_audit_event(
             store,
             dealer_code=dealer_code,
@@ -245,5 +249,6 @@ def _record_turn_decisions(
             tool_name=call["name"],
             decision=decision,
             reasons=state.get("hitl_trigger_reasons", []),
-            reviewer_note=redact_text(summary) if isinstance(summary, str) else None,
+            reviewer_id=reviewer_id if isinstance(reviewer_id, str) else None,
+            reviewer_note=redact_text(note) if isinstance(note, str) else None,
         )

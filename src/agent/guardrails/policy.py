@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from langchain_core.tools import BaseTool
+from langgraph.store.base import BaseStore
 
 from src.agent.config.settings import AgentSettings
 from src.agent.control.contracts import ExecutionProfile
@@ -68,6 +69,7 @@ def build_tools_for_profile(
     *,
     context: Mapping[str, Any] | None = None,
     recorder: SandboxRecorder | None = None,
+    store: BaseStore | None = None,
     live_tools_builder: Callable[[AgentSettings], list[BaseTool]] | None = None,
 ) -> list[BaseTool]:
     """Construye las herramientas que corresponden al almacenamiento del perfil."""
@@ -77,8 +79,9 @@ def build_tools_for_profile(
         assert_sandboxed_tools(tools)
         return tools
 
-    if live_tools_builder is None:
-        from src.agent.graph.workflow import build_default_tools
+    if live_tools_builder is not None:
+        return live_tools_builder(settings)
 
-        live_tools_builder = build_default_tools
-    return live_tools_builder(settings)
+    from src.agent.graph.workflow import build_default_tools
+
+    return build_default_tools(settings, store=store, delivery=profile.delivery)

@@ -1,13 +1,13 @@
 """Ejecutor determinístico de herramientas, SQL de solo lectura y aprobación humana."""
 
-from __future__ import annotations
-
 import json
 import re
 from collections.abc import Mapping
+from inspect import signature
 from typing import Any, Literal
 
 from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 from langgraph.types import interrupt
 from pydantic import ValidationError
@@ -27,9 +27,12 @@ ALLOWED_TOOL_NAMES = frozenset(
         "evaluar_reglas_catalogo_mazda",
         "enviar_alerta_escalamiento",
         "registrar_accion_operativa_api",
+        "notificar_contacto_sintetico",
     }
 )
-HITL_SENSITIVE_TOOLS = frozenset({"enviar_alerta_escalamiento", "registrar_accion_operativa_api"})
+HITL_SENSITIVE_TOOLS = frozenset({
+    "enviar_alerta_escalamiento", "registrar_accion_operativa_api", "notificar_contacto_sintetico",
+})
 
 _SQL_TOKEN = re.compile(
     r"""\s+|--[^\r\n]*|/\*|[eE]'|[uU]&(?=['"])|'(?:''|[^'\\])*'|"(?:""|[^"])*"|[\w$]+|."""
@@ -130,10 +133,18 @@ def _tool_message(call_id: str, name: str, payload: Any) -> ToolMessage:
     return ToolMessage(tool_call_id=call_id, name=name, content=content)
 
 
-def _invoke_tool(tool: BaseTool, args: dict[str, Any]) -> Any:
+def _invoke_tool(tool: BaseTool, args: dict[str, Any], config: RunnableConfig) -> Any:
     """Ejecuta la herramienta y enmascara resultados y errores antes de devolverlos al grafo."""
     try:
-        return sanitize_payload(tool.invoke(args))
+        invoke = tool.invoke
+        try:
+            signature(invoke).bind(args, config=config)
+        except TypeError:
+            # Algunos dobles anteriores solo aceptan los argumentos de la herramienta.
+            return sanitize_payload(invoke(args))
+        except ValueError:
+            pass
+        return sanitize_payload(invoke(args, config=config))
     except ValidationError as exc:
         return {"ok": False, "error": "pydantic_validation_error", "detail": redact_text(str(exc))[:400]}
     except Exception as exc:  # noqa: BLE001
@@ -189,7 +200,7 @@ class GuardedToolNode:
             assert_sandboxed_tools(tools)
         self._tools_by_name = {tool.name: tool for tool in tools}
 
-    def __call__(self, state: MazdaAgentState) -> dict[str, Any]:
+    def __call__(self, state: MazdaAgentState, config: RunnableConfig | None = None) -> dict[str, Any]:
         require_dev_for_bypass(self._tool_guard_enabled)
         if not self._tool_guard_enabled:
             assert_sandboxed_tools(tuple(self._tools_by_name.values()))
@@ -253,7 +264,14 @@ class GuardedToolNode:
                 preview_fn = (tool.metadata or {}).get("hitl_preview")
                 preview_hash = None
                 if callable(preview_fn):
-                    preview = preview_fn(sanitized_args)
+                    try:
+                        preview = preview_fn(sanitized_args)
+                    except ValidationError as exc:
+                        tool_messages[index] = _tool_message(call_id, tool_name, {
+                            "ok": False, "blocked_by_guardrail": True, "error": "pydantic_validation_error",
+                            "detail": redact_text(str(exc))[:400],
+                        })
+                        continue
                     preview = preview.model_dump(mode="json") if hasattr(preview, "model_dump") else preview
                     payload["preview"] = preview
                     if isinstance(preview, Mapping):
@@ -264,12 +282,15 @@ class GuardedToolNode:
                 review = _review_metadata(resume_value)
                 submitted_hash = resume_value.get("preview_sha256") if isinstance(resume_value, dict) else None
                 rejection = {}
-                if isinstance(preview_hash, str) and submitted_hash is not None:
-                    if submitted_hash != preview_hash:
+                if isinstance(preview_hash, str):
+                    if submitted_hash is not None and submitted_hash != preview_hash:
                         decision = "rejected"
                         rejection["rejection_reason"] = "preview_mismatch"
-                    else:
+                    elif submitted_hash == preview_hash:
                         review["preview_sha256"] = preview_hash
+                if tool_name == "notificar_contacto_sintetico" and decision == "approved" and "preview_sha256" not in review:
+                    decision = "rejected"
+                    rejection["rejection_reason"] = "preview_hash_required"
 
                 human_decision = decision
                 pending_escalation = None
@@ -287,7 +308,7 @@ class GuardedToolNode:
                     })
                 continue
 
-            output = _invoke_tool(tool, tool_args)
+            output = _invoke_tool(tool, tool_args, config or {})
             tool_messages[index] = _tool_message(call_id, tool_name, output)
             if not isinstance(output, dict) or output.get("ok") is False:
                 continue
@@ -307,7 +328,15 @@ class GuardedToolNode:
         # LangGraph reinicia el nodo al reanudarlo. Despachar después de todas las pausas
         # evita repetir una acción aprobada si otra llamada del mismo lote requiere revisión.
         for index, call_id, tool, sanitized_args, review in approved_calls:
-            output = _invoke_tool(tool, sanitized_args)
+            tool_config: RunnableConfig = {
+                **(config or {}),
+                "configurable": {
+                    **((config or {}).get("configurable", {})),
+                    "tool_call_id": call_id,
+                    "approved_sha256": review.get("preview_sha256"),
+                },
+            }
+            output = _invoke_tool(tool, sanitized_args, tool_config)
             if review and isinstance(output, dict):
                 output["_hitl_review"] = review
             tool_messages[index] = _tool_message(call_id, tool.name, output)

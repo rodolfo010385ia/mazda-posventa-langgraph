@@ -92,7 +92,7 @@ def _tool_results(state: dict[str, Any]) -> dict[str, dict[str, Any]]:
 def tools_with_calls(
     monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[list[BaseTool], list[tuple[str, Any]]]:
-    """Construye seis herramientas con transportes y acciones externas simulados."""
+    """Construye siete herramientas con transportes y acciones externas simulados."""
     calls: list[tuple[str, Any]] = []
 
     def query(sql: str) -> dict[str, Any]:
@@ -111,6 +111,9 @@ def tools_with_calls(
         calls.append(("alert", payload))
         return {"dispatched": True}
 
+    def notify() -> dict[str, Any]:
+        return {"dispatched": False}
+
     monkeypatch.setattr("src.agent.tools.external_ops.dispatch_escalation_alert", dispatch_alert)
     settings = AgentSettings(env_name="dev", fastapi_base_url="http://127.0.0.1:8000")
     transport = httpx.MockTransport(http_request)
@@ -123,15 +126,16 @@ def tools_with_calls(
         build_catalog_rules_tool(),
         build_escalation_alert_tool(settings),
         build_supervised_fastapi_action_tool(settings, transport),
+        StructuredTool.from_function(notify, name="notificar_contacto_sintetico", description="Notificación simulada."),
     ], calls
 
 
-def test_nodo_ejecuta_las_seis_herramientas_sin_duplicar_despachos(
+def test_nodo_registra_siete_herramientas_sin_duplicar_despachos(
     tools_with_calls: tuple[list[BaseTool], list[tuple[str, Any]]],
 ) -> None:
     tools, calls = tools_with_calls
     assert {tool.name for tool in tools} == ALLOWED_TOOL_NAMES
-    assert HITL_SENSITIVE_TOOLS == {_ALERT, _REGISTER}
+    assert HITL_SENSITIVE_TOOLS == {_ALERT, _REGISTER, "notificar_contacto_sintetico"}
     graph = _graph(GuardedToolNode(tools))
     first = graph.invoke(_state(
         _call("query", "sql", sql="SELECT COUNT(*) FROM public.dealers"),

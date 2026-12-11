@@ -95,8 +95,8 @@ def test_live_test_exige_modo_destino_autorizado_y_dev(settings, emails, chats):
 
 
 @pytest.mark.parametrize("metadata", [None, {"sandbox": False}, {"sandbox": 1}])
-def test_rechaza_una_herramienta_no_aislada_entre_seis(settings, metadata):
-    tools = build_sandbox_tools(settings, context={}, recorder=SandboxRecorder(), include_dual_notification=False)
+def test_rechaza_una_herramienta_no_aislada_entre_siete(settings, metadata):
+    tools = build_sandbox_tools(settings, context={}, recorder=SandboxRecorder())
     assert {tool.name for tool in tools} == ALLOWED_TOOL_NAMES
     assert_sandboxed_tools(tools)
     tools[0].metadata = metadata

@@ -145,10 +145,7 @@ def _review_sources(store: BaseStore | None, values: Mapping[str, Any], thread_i
                     run_record: Mapping[str, Any] | None) -> list[dict[str, Any]]:
     reviews = [dict(item) for item in (run_record or {}).get("decisions", [])]
     if store is not None and values.get("dealer_code"):
-        audits = [
-            item for item in load_recent_hitl_decisions(store, str(values["dealer_code"]), limit=50)
-            if item.get("thread_id") == thread_id
-        ]
+        audits = load_recent_hitl_decisions(store, str(values["dealer_code"]), limit=50, thread_id=thread_id)
         reviews.extend(reversed(audits))
     return reviews
 

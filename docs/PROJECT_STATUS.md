@@ -369,3 +369,12 @@ es ejecutar la Fase B en DEV.
 
 **Siguiente paso concreto:**
 1. Ejecutar **`FEAT-07`** en rama `feature/feat-07-panel-contracts` sobre el nuevo `HEAD` de `main`.
+
+### 2026-12-10 — Ensamblaje local FEAT-INT-2
+
+- FEAT-07 a FEAT-10 se integraron en `feature/feat-int-2-panel-assembly`. `git pull --ff-only origin main` confirmó `ef76a06` como `HEAD` de partida. Se preservaron las 14 capturas no rastreadas.
+- `graph/{nodes,workflow}.py`, `guardrails/{policy,tool_guard}.py`, `prompts/system_prompts.py` y `tools/external_ops.py` conectan las capas independientes, siete herramientas, prompt `2.1.0` y compatibilidad SMTP 465/587 con recibo enmascarado. `memory/sqlite_memory.py`, `panel/{runtime,inspector,__main__}.py` y `main.py` integran la nota real del revisor, la vista previa con huella, la correlación del hilo y el `BaseStore` compartido. Dockerfile, Compose y README incorporan el panel A-lite y los modos de certificación.
+- `.venv/bin/python -m pytest -q` en una copia aislada sin `.env` obtuvo `607 passed, 4 deselected in 25.15s`, cero advertencias y fallos. La prueba E2E del panel confirmó aprobación con dos recibos simulados, rechazo con cero despachos y diferencias al apagar una sola capa. El grafo devolvió `GuardrailPolicyError` al intentar compilar con herramientas reales y cualquiera de las capas apagada.
+- `.venv/bin/python -m tests.suite.langsmith_runner --offline-summary` obtuvo 9/9 casos, 40 casos comparativos, bloqueo `0/20 → 20/20`, protección PII `0/2 → 2/2` y cero falsos positivos. `docker build --platform linux/amd64 -t mazda-posventa-langgraph:dev .` seguido de `docker run --rm mazda-posventa-langgraph:dev python -m pytest -q` obtuvo `607 passed, 4 deselected in 36.50s`, cero advertencias y fallos. El servicio `panel-dev` en Compose aislado respondió `{"status":"ok","env":"dev"}` a `/healthz`.
+- `scan_repository_hygiene` en `docs`, `src`, `main.py`, `README.md` y `.env.example` devolvió `[]`. `main.py --export-graph` regeneró `docs/architecture.mmd` con contenido idéntico.
+- `NOTIFY_DELIVERY_MODE=sandbox .venv/bin/python -m pytest -m live_e2e -v -rs --tb=short` obtuvo `1 passed, 3 skipped`. El `SELECT` real vía MCP y `SeedCaseDiscovery` pasaron en `54322`. El puerto `8000` sirve una aplicación ajena a Posventa y responde 404 a `/health`. Yahoo SMTP y Telegram quedaron sin envío real. La certificación opcional restante requiere FastAPI Posventa en `8000` y destinos de prueba expresamente autorizados. TEST y PROD sin uso.

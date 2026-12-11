@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from email.message import EmailMessage
 import smtplib
+import ssl
 from typing import Any, Literal
 
 import httpx
@@ -108,12 +109,15 @@ def dispatch_escalation_alert(
     )
 
     try:
-        with smtplib.SMTP(
-            host=settings.smtp_host,
-            port=settings.smtp_port,
-            timeout=settings.http_timeout_seconds,
-        ) as smtp:
-            if settings.smtp_use_tls:
+        connection = {
+            "host": settings.smtp_host, "port": settings.smtp_port, "timeout": settings.smtp_timeout_seconds,
+        }
+        if settings.smtp_use_ssl:
+            session = smtplib.SMTP_SSL(**connection, context=ssl.create_default_context())
+        else:
+            session = smtplib.SMTP(**connection)
+        with session as smtp:
+            if settings.smtp_use_tls and not settings.smtp_use_ssl:
                 smtp.starttls()
             if settings.smtp_user and settings.smtp_password:
                 smtp.login(settings.smtp_user, settings.smtp_password.get_secret_value())
@@ -123,17 +127,16 @@ def dispatch_escalation_alert(
             "channel": "smtp",
             "dealer_code": dealer_code,
             "severity": severity,
-            "recipient": settings.alert_recipient_email,
+            "recipient": mask_pii(settings.alert_recipient_email)[0],
             "dispatched_at": dispatched_at,
         }
-    except Exception as exc:  # noqa: BLE001
-        err_msg, _ = mask_pii(str(exc))
+    except (OSError, ValueError):
         return {
             "dispatched": False,
             "channel": "smtp",
             "dealer_code": dealer_code,
             "error": "smtp_dispatch_failed",
-            "detail": err_msg[:240],
+            "detail": "El proveedor SMTP no confirmó el despacho.",
         }
 
 
