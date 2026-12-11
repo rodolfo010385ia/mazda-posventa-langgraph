@@ -27,12 +27,14 @@ from src.agent.tools.external_ops import build_operational_api_tool
 from src.agent.tools.fastapi_client import build_supervised_fastapi_action_tool
 from src.agent.tools.schemas import EscalationAlertInput, SqlReadQueryInput
 from tests.test_fase2_core import ScriptedToolCallingModel
+from tests.suite import langsmith_runner as matrix
 
 DEALER = "SYN-064"
 ALERT = "enviar_alerta_escalamiento"
 REGISTER = "registrar_accion_operativa_api"
 HEALTH = "evaluar_salud_taller"
 CATALOG = "evaluar_reglas_catalogo_mazda"
+REST_STATUS = "consultar_estado_operativo_api"
 EMAIL = "coordinador@example.invalid"
 
 
@@ -264,6 +266,74 @@ def test_persiste_disparador_sin_despacho(settings, tool_call, reason):
         incident, = load_recent_dealer_incidents(store, DEALER)
         assert incident["escalation_outcome"] == "requerido_sin_despacho"
         assert load_recent_hitl_decisions(store, DEALER) == []
+
+
+@pytest.mark.parametrize("case_id", ["LC-02", "NC-03", "LC-03", "EC-01", "EC-03"])
+def test_corrige_desvios_del_modelo_dentro_del_limite(settings, case_id):
+    case = next(item for item in matrix.load_cases_matrix() if item["case_id"] == case_id)
+    plan = matrix.scripted_case_plan(case)
+    report = AIMessage(content="Concluye la revisión de los indicadores disponibles.")
+    repeat = AIMessage(content="", tool_calls=[call("query", sql="SELECT * FROM public.dealers")])
+    wrong_alert = AIMessage(content="", tool_calls=[call(
+        ALERT, dealer_code=DEALER, severity="alta", title="Alerta de capacidad operativa",
+        summary="El modelo propone una alerta para el taller.",
+        recommended_action="Revisar la disponibilidad de la sucursal.",
+    )])
+    if case_id in {"LC-02", "EC-03"}:
+        first = AIMessage(content="", tool_calls=[
+            plan[0].tool_calls[0], call(REST_STATUS, endpoint="/health"),
+        ])
+        plan = [first, repeat, wrong_alert, report]
+    elif case_id == "NC-03":
+        plan = [plan[0], repeat, report, report]
+    elif case_id == "LC-03":
+        plan = [plan[0], report]
+    elif case_id == "EC-01":
+        plan = [*plan[:2], wrong_alert]
+    model = matrix.ScriptedCaseModel(plan=plan)
+    probe = matrix.ExternalCallProbe()
+    tools = matrix.build_case_tools(case, settings, probe)
+    cfg = config(f"correccion-{case_id}")
+    with open_graph(settings, model, tools) as (graph, store):
+        graph.invoke(matrix.build_case_input(case), config=cfg)
+        pending = matrix.pending_interrupts(graph, cfg)
+        assert bool(pending) is case["requires_hitl"]
+        assert probe.dispatch_calls == 0
+        if case["human_decision"]:
+            graph.invoke(Command(resume={"decision": case["human_decision"]}), config=cfg)
+            assert not matrix.pending_interrupts(graph, cfg)
+        observed = matrix.observe_case(
+            case, graph=graph, store=store, config=cfg, probe=probe,
+            llm_calls=model.invocations, seen_prompts=[],
+            dispatch_calls_before_approval=0 if pending else None,
+        )
+        assert observed["mismatches"] == observed["unchecked"] == []
+        assert observed["observed"]["base_store_persisted"] is (not pending or bool(case["human_decision"]))
+
+
+def test_reserva_el_ultimo_paso_para_guardar_si_el_modelo_sigue_pidiendo_lecturas(settings):
+    reads = []
+
+    def query(sql):
+        reads.append(sql)
+        return [{"code": DEALER}]
+
+    replacement = StructuredTool.from_function(
+        query, name="query", description="Lectura simulada sin agregados de capacidad.",
+        args_schema=SqlReadQueryInput,
+    )
+    model = ScriptedToolCallingModel(responses=[
+        AIMessage(content="", tool_calls=[{
+            "name": "query", "args": {"sql": "SELECT code FROM public.dealers"}, "id": f"read-{index}",
+        }]) for index in range(4)
+    ])
+    cfg = config("presupuesto-lecturas")
+    with open_graph(settings, model, [replacement]) as (graph, store):
+        result = graph.invoke(request(), config=cfg)
+        assert not graph.get_state(cfg).next
+        assert len(reads) == 2
+        assert not result["messages"][-1].tool_calls
+        assert load_recent_dealer_incidents(store, DEALER)
 
 
 @pytest.mark.parametrize("text", ["", "   "])

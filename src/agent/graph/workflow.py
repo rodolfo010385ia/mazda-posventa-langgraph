@@ -11,6 +11,7 @@ from langchain_core.tools import BaseTool
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.managed import RemainingSteps
 from langgraph.store.base import BaseStore
 
 from src.agent.config.llm import build_chat_model
@@ -31,6 +32,10 @@ from src.agent.tools.fastapi_client import build_supervised_fastapi_action_tool
 from src.agent.tools.health_rules import build_health_evaluation_tool
 from src.agent.tools.mcp_postgres import build_mcp_postgres_query_tool
 from src.agent.tools.notifications import build_dual_notification_tool
+
+
+class _GraphState(MazdaAgentState):
+    remaining_steps: RemainingSteps
 
 
 def build_default_tools(
@@ -71,6 +76,12 @@ def route_after_supervisor(
     return "persistir_memoria"
 
 
+def _route_after_tools(state: _GraphState) -> Literal["agente_supervisor", "persistir_memoria"]:
+    if state["remaining_steps"] <= 1:
+        return "persistir_memoria"
+    return "agente_supervisor"
+
+
 def build_posventa_graph(
     *,
     settings: AgentSettings,
@@ -90,7 +101,7 @@ def build_posventa_graph(
         assert_sandboxed_tools(active_tools)
     active_model = model if model is not None else build_chat_model(settings)
 
-    workflow = StateGraph(MazdaAgentState)
+    workflow = StateGraph(_GraphState, input_schema=MazdaAgentState, output_schema=MazdaAgentState)
     workflow.add_node(
         "guardrail_entrada", build_input_guardrail_node(guardrails_enabled=cfg.input_guard)
     )
@@ -99,6 +110,7 @@ def build_posventa_graph(
         build_supervisor_node(
             model=active_model, tools=active_tools, store=store, guardrail_config=cfg
         ),
+        input_schema=_GraphState,
     )
     workflow.add_node("guarded_tools", GuardedToolNode(active_tools, guardrail_config=cfg))
     workflow.add_node("persistir_memoria", build_persist_memory_node(store=store))
@@ -120,7 +132,7 @@ def build_posventa_graph(
             "persistir_memoria": "persistir_memoria",
         },
     )
-    workflow.add_edge("guarded_tools", "agente_supervisor")
+    workflow.add_conditional_edges("guarded_tools", _route_after_tools)
     workflow.add_edge("persistir_memoria", END)
 
     return workflow.compile(checkpointer=checkpointer, store=store)

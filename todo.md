@@ -188,6 +188,11 @@
 - `docker build --platform linux/amd64 -t mazda-posventa-langgraph:dev .` y `docker run --rm mazda-posventa-langgraph:dev python -m pytest -v` → `349 passed in 14.18s`.
 - Mermaid idéntico al grafo compilado (6 nodos y 7 aristas). MCP verificó `SYN-064`, los 12 códigos y el rol `mcp_readonly`. Limpieza Compose con `down -v` comprobada.
 
+**Regresión del supervisor en `fix/revalidacion-dev-punto-4` (base `ab9c23d`)**
+
+- `.venv/bin/python -m pytest -q tests/e2e/test_integrated_graph.py --tb=short` → 16 pruebas aprobadas. Incluye cinco regresiones del flujo y una de cierre con lecturas repetidas.
+- `.venv/bin/python -m pytest -q --tb=short` en una copia sin `.env` → 613 pruebas aprobadas y 4 pruebas de integraciones reales excluidas.
+
 ---
 
 ## 5. Bloqueos Externos / Coordinación de Infraestructura (`[!]`)

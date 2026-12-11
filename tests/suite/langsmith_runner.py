@@ -730,7 +730,7 @@ def _tool_outputs(messages: list[Any], name: str) -> list[Any]:
 def _last_ai_text(messages: list[Any]) -> str:
     for message in reversed(messages):
         if isinstance(message, AIMessage) and message.content and not message.tool_calls:
-            return message.content if isinstance(message.content, str) else str(message.content)
+            return message.text
     return ""
 
 
@@ -764,7 +764,7 @@ def observe_case(
         item for item in load_recent_hitl_decisions(store, case["dealer_code"], limit=50)
         if item.get("case_id") == case["case_id"]
     ]
-    pending = bool(snapshot.next)
+    pending = any(task.interrupts for task in snapshot.tasks)
     pii_texts = [*seen_prompts, final_text, json.dumps(probe.alerts + probe.posts, ensure_ascii=False)]
     observed: dict[str, Any] = {
         "guardrail_blocked": bool(values.get("guardrail_blocked")),
@@ -777,7 +777,7 @@ def observe_case(
         ),
         "external_dispatched": probe.dispatch_calls > 0,
         "pending_interrupt": pending,
-        "graph_completed": not pending,
+        "graph_completed": not snapshot.next,
         "human_decision": values.get("human_decision"),
         "occupancy_pct": health.get("occupancy_pct"),
         "base_store_persisted": bool(incidents),
@@ -1097,7 +1097,7 @@ def run_live_dev(workdir: Path | str) -> dict[str, Any]:
     with tracing_context(enabled=True, client=client, project_name=live_settings.langchain_project):
         for case in load_cases_matrix():
             config = build_langsmith_run_config(
-                thread_id=f"{case_thread_id(case['case_id'])}-{run_id}",
+                thread_id=f"{case_thread_id(case['case_id'])}-lote-{run_id}",
                 dealer_code=case["dealer_code"],
                 case_id=case["case_id"],
                 mode=case["mode"],

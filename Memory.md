@@ -18,4 +18,9 @@
 | **`FEAT-INT-2`** | `feature/feat-int-2-panel-assembly` | `[✓]` | Integración local sobre `ef76a06`. 607 pruebas verdes en macOS Intel y Docker, resumen 9/9, higiene `[]`. Lectura MCP y descubrimiento comprobados en `54322`. |
 
 ## 3. Siguiente paso concreto
-1. Completar la certificación viva opcional cuando FastAPI Posventa esté disponible en `8000` y exista autorización para los destinos de prueba. La corrida viva en modo sandbox obtuvo 1 pase y 3 omisiones: en `8000` otro servicio devuelve 404 para `/health`, y los dos canales de entrega quedaron excluidos. TEST y PROD sin uso.
+Actualización del 2026-12-11 en `fix/revalidacion-dev-punto-4` (`HEAD ab9c23d`). Prueba MCP Streamable HTTP en DEV comprobada con PostgreSQL semilla y LangGraph. Figura 28 en el Word, captura en `evidence/setup/` y prueba reproducible en `docs/academic/`. Si se requiere acceso desde otro equipo, queda pendiente verificar ese alcance.
+
+Actualización del 2026-12-11 en `fix/revalidacion-dev-punto-4` (`HEAD ab9c23d`). Captura y Figura 3 regeneradas desde el grafo corregido. Se comprobaron seis nodos, ocho aristas y el cambio visual limitado a la página 4 del Word. Detalle en `docs/PROJECT_STATUS.md`.
+
+1. Corrección del supervisor en `fix/revalidacion-dev-punto-4`, `HEAD ab9c23d`, revisión local `a252120dd0` (2026-12-10). Gemini 3.5 Flash-Lite con herramientas simuladas: 6/6 y ocho trazas verificadas en el lote `ffe25c3d`. Suite aislada: 613 aprobadas, 4 excluidas. Detalle y archivos en `docs/PROJECT_STATUS.md`. Se preservaron las 15 capturas. DEV local, sin uso de TEST ni PROD.
+2. Revisar el diff y la evidencia del anexo del Word antes de integrar la corrección. La certificación opcional de conectores reales mantiene su registro previo por separado.

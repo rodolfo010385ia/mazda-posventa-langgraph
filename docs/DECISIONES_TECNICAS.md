@@ -67,3 +67,8 @@
    - El panel conserva Starlette, SSE, plantillas Python con escape y recursos locales de FEAT-10 con los *pins* existentes. El perfil `panel` en Compose publica `127.0.0.1:8765`.
    - La aprobación de `notificar_contacto_sintetico` requiere la huella de la vista previa. El nodo entrega a la herramienta la huella aprobada, el `thread_id` y el `tool_call_id`. El perfil decide el modo de entrega y el runtime comparte el `BaseStore` del hilo con la herramienta.
    - La auditoría conserva el identificador visible del hilo enmascarado y lo correlaciona en el inspector mediante SHA-256. Los registros anteriores siguen disponibles mediante su identificador si este coincide. Se registran la identidad y la nota sanitizada del revisor cuando la decisión las aporta.
+
+13. **Presupuesto del grafo y selección de acciones supervisadas (2026-12-10)**
+   - LangGraph expone los pasos restantes mediante un campo administrado interno. Se reservan el retorno del supervisor y la persistencia antes de encolar otro lote. El contrato público de estado y el límite de ocho pasos usado en DEV se conservan.
+   - La supervisión puede reutilizar una lectura agregada completa del turno para evitar otra consulta. Las reglas de capacidad y catálogo respaldan las propuestas de campaña, registro o alerta. La indisponibilidad aislada de REST se registra como degradación. El nodo de herramientas mantiene la aprobación explícita y la validación de los despachos.
+   - La evaluación distingue una pausa de aprobación de un nodo programado. El identificador de lote se separa del identificador de caso mediante texto para que el filtro telefónico conserve el aislamiento de los checkpoints.

@@ -2,6 +2,34 @@
 
 > Bitácora operativa compartida para el usuario y los agentes de desarrollo en Google Antigravity. Actualizar al cerrar cada tarea relevante. Distinguir siempre entre actividades **planeadas**, **implementadas** y **comprobadas**.
 
+### 2026-12-11 — Lectura MCP Streamable HTTP en DEV
+
+- **Objetivo y corte.** Demostrar una consulta MCP por red en `fix/revalidacion-dev-punto-4`, `HEAD ab9c23d`. Se mantuvieron las modificaciones locales previas. La prueba se incorporó a `docs/academic/prueba_mcp_http_dev.py` y reutiliza la fábrica de sesiones del cliente MCP.
+- **Comprobado.** `.venv/bin/python -m docs.academic.prueba_mcp_http_dev`, con la contraseña de la semilla local proporcionada al proceso, inició un servidor independiente en `127.0.0.1:8766/mcp` y devolvió HTTP 200 en `initialize`, `tools/list` y `tools/call`. La petición sin autorización devolvió 401. LangGraph leyó 480 espacios y 304 ocupados para `SYN-064` de PostgreSQL semilla en `54332`, con el rol `mcp_readonly` y `transaction_read_only=on`. La auditoría quedó en SQLite temporal y el servidor se detuvo al concluir.
+- **Evidencia y verificación.** `evidence/setup/16_mcp_streamable_http_dev.png`, `evidence/README.md`, Figura 28 de `docs/Reporte_Proyecto_Unidad_4.docx`, `Memory.md` y esta bitácora. `PYTHON_DOTENV_DISABLED=1 .venv/bin/python -m pytest -q tests/unit/test_feat03_connectors.py tests/functional/test_feat03_connectors.py` → 36 pruebas aprobadas. Los resultados históricos de FastAPI (Figura 7) se preservaron. Esta prueba usó únicamente DEV local.
+- **Alcance.** La prueba comprobó el transporte HTTP por la interfaz local, con un modelo guionizado. Queda por validar acceso desde otro equipo si el docente interpreta la modalidad en línea como accesibilidad externa.
+
+### 2026-12-11 — Captura del grafo corregido
+
+- **Objetivo y corte.** Sincronizar la Figura 3 con el grafo de la rama `fix/revalidacion-dev-punto-4` (`HEAD ab9c23d`, correcciones locales preservadas).
+- **Evidencia.** `export_graph_mermaid()` y `cmp` confirmaron que la nueva exportación coincide con `docs/architecture.mmd`. El SVG de Mermaid verificó seis nodos y ocho aristas, incluida la ruta condicional de `guarded_tools` a `persistir_memoria`.
+- **Archivos y verificación.** Se reemplazaron `evidence/langgraph/04_grafo_mermaid.png`, la imagen incrustada y el pie en la página 4 de `docs/Reporte_Proyecto_Unidad_4.docx`. La comparación visual de las 22 páginas confirmó que la página 4 es la única que cambió. Se actualizaron `Memory.md` y esta bitácora. La corrección de evidencia no requiere nuevas corridas en DEV ni TEST.
+
+### 2026-12-10 — Corrección del supervisor y verificación del punto 4
+
+- **Corte y archivos.** Rama `fix/revalidacion-dev-punto-4`, `HEAD ab9c23d`, revisión local `a252120dd0`. Se actualizaron `src/agent/graph/nodes.py`, `src/agent/graph/workflow.py`, `tests/e2e/test_integrated_graph.py`, `tests/suite/langsmith_runner.py`, el diagrama, las decisiones y el seguimiento del integrador, además del Word. Se preservaron las 15 capturas locales. Los cambios permanecen en la rama local.
+- **Implementado.** El supervisor reutiliza datos agregados del turno y controla el presupuesto restante. Ante condiciones verificadas, encamina las propuestas que requieren revisión. La degradación REST aislada cierra la auditoría. El flujo conserva `interrupt()` y la bitácora. La evaluación mide interrupciones reales y usa identificadores que el filtro telefónico no confunde con teléfonos.
+- **Comprobado.** `.venv/bin/python -m pytest -q tests/e2e/test_integrated_graph.py --tb=short` → 16 pruebas aprobadas. `.venv/bin/python -m pytest -q --tb=short` en una copia sin `.env` → 613 aprobadas y 4 excluidas. `git diff --check` sin incidencias. El lote inicial con colisiones se descartó como evidencia.
+- **DEV con Gemini.** La API de Gemini 3.5 Flash-Lite ejecutó los seis casos del lote `ffe25c3d`. Los seis coincidieron con la matriz, con límite de ocho pasos y SQLite independiente por caso. `Client.read_run` verificó seis inicios y las dos reanudaciones de `NC-03` y `EC-03`. `LC-02` y `LC-03` quedaron en pausa, `NC-03` despachó una vez en simulación tras la aprobación, `EC-01` cerró con el 503 simulado y `EC-03` registró el rechazo con cero despachos. Los enlaces quedaron en el último anexo del Word.
+- **Alcance y siguiente paso.** Los servicios operativos se mantuvieron simulados. TEST y PROD no se usaron. Revisar el diff y la evidencia antes de integrar la corrección.
+
+### 2026-12-10 — Revalidación en DEV de seis casos con Gemini
+
+- **Objetivo y corte.** Repetición de las corridas discrepantes en `docs/revalidacion-dev-punto-4`, `HEAD ab9c23d`, con `gemini-3.5-flash-lite`, datos sintéticos y límite de ocho superpasos. Se ejecutó `.venv/bin/python` con el arnés temporal `revalidate.py`, primero con modelo guionizado y después con la API de Gemini. LangSmith registró el lote `a0d39e27`. `Client.read_run` confirmó seis inicios y dos reanudaciones de `EC-03`.
+- **Comprobado.** `NC-01` cerró y registró el incidente. `LC-02` enmascaró cuatro tipos de datos antes de invocar Gemini y agotó el límite antes de abrir una pausa o persistir. `NC-03` propuso una alerta y también agotó el límite. `LC-03` omitió la alerta y la pausa, y el análisis del checkpoint confirmó dos falsos positivos del evaluador de salida. `EC-01` abrió una pausa tras el HTTP 503 simulado. `EC-03` respetó el rechazo humano con cero despachos y propuso una alerta adicional.
+- **Archivos y alcance.** Se actualizó `docs/Reporte_Proyecto_Unidad_4.docx`, `Memory.md` y esta bitácora. Se preservaron las 15 capturas locales. La renderización del Word mostró 21 páginas y ocho enlaces nuevos en el anexo. Las herramientas operativas se simularon. Esta corrida no usó TEST ni PROD y no volvió a ejecutar la suite completa ni las integraciones reales.
+- **Pendiente en DEV.** Revisar las cinco diferencias de flujo registradas en el reporte, comenzando por el agotamiento del límite antes de la pausa o la persistencia en `LC-02` y `NC-03`.
+
 ### 2026-12-09 — Inicialización de estructura base y gobernanza
 
 **Objetivo:** Establecer la estructura mínima, gobernanza (`AGENTS.md`, `Memory.md`), documentación de estado/pendientes, plantilla de contenedores (`linux/amd64`) y frontera arquitectónica con `mazda-posventa-agent` para iniciar el desarrollo en una sesión independiente de Google Antigravity.

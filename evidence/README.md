@@ -22,6 +22,7 @@ Las capturas se guardan como PNG en la subcarpeta indicada, con el nombre exacto
 | 12 | `12_langsmith_metadatos_sanitizados.png` | `langsmith/` | Panel de metadatos (`dealer_code`, `case_id`, `mode`, `prompt_version`, `provider`, `model_name`) de `mazda-LC-02-chat`, sin PII, y entrada con los marcadores `[..._REDACTED]` | Igual que 11 |
 | 13 | `13_langsmith_fallo_provocado.png` | `langsmith/` | Traza `mazda-FX-01-provocado-tick` con el recibo `non_select_sql_blocked` | Igual que 11 |
 | 14 | `14_langsmith_fallo_corregido.png` | `langsmith/` | Traza `mazda-FX-01-corregido-tick` con la lectura `SELECT` exitosa | Igual que 11 |
+| 16 | `16_mcp_streamable_http_dev.png` | `setup/` | Lectura con el servidor MCP HTTP independiente, rol de solo lectura y resultado persistido | `.venv/bin/python -m docs.academic.prueba_mcp_http_dev`, con PostgreSQL semilla y el paquete MCP de PostgreSQL en caché |
 
 ## Lista de verificación de higiene antes de exportar el PDF o el video
 
